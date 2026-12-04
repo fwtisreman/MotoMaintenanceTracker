@@ -12,7 +12,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 - Motorcycles: create, view, edit and delete motorcycles. Deleting is a soft delete: the record stays in the database but is hidden from the application.
 - Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle and can have a category.
 - Maintenance tasks: create, view, edit and delete planned tasks with an optional due date and due mileage.
-- Messages (reminders): reminders are generated automatically 7 days before, 1 day before and on the due date of a task. Messages can be dismissed or deleted.
+- Messages: select **Check for reminders** to generate reminders for tasks due in seven days, tomorrow or today. Messages can be dismissed or deleted.
 - Validation: server-side and client-side validation on all forms.
 - Responsive design: Bootstrap layout with a shared navigation bar and footer.
 
@@ -36,7 +36,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 ## Architecture
 
 - MVC: models describe the data, controllers handle requests, and Razor views display the result.
-- Dependency injection: `Program.cs` registers `ApplicationDbContext` and ASP.NET Core Identity.
+- Dependency injection: `Program.cs` registers `ApplicationDbContext` and `ReminderService`. The reminder service claims each due stage and saves its message in the same transaction.
 - Layout, partial views and sections: every page uses the shared layout (Views/Shared/_Layout.cshtml). Forms add their validation scripts through a Scripts section and the _ValidationScriptsPartial partial view.
 
 ## Prerequisites

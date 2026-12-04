@@ -127,6 +127,9 @@ namespace MotoMaintenanceTracker.Controllers
                 existing.SevenDayReminderSent = false;
                 existing.OneDayReminderSent = false;
                 existing.DueDateReminderSent = false;
+                _context.Entry(existing).Property(t => t.SevenDayReminderSent).IsModified = true;
+                _context.Entry(existing).Property(t => t.OneDayReminderSent).IsModified = true;
+                _context.Entry(existing).Property(t => t.DueDateReminderSent).IsModified = true;
             }
 
             // Copy only the fields the user can edit

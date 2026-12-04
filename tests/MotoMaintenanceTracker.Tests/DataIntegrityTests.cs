@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.Services;
 using Xunit;
 using static MotoMaintenanceTracker.Tests.AccountAndOwnershipTests;
 
@@ -114,6 +115,73 @@ namespace MotoMaintenanceTracker.Tests
                 string.Join('\n', script.Split('\n').Where(line => line.Contains("OwnerId"))));
             Assert.Contains("Engine and fluids", script);
             Assert.Contains("ADMINISTRATOR", script);
+        }
+
+        [Fact]
+        public async Task Concurrent_refreshes_create_one_reminder_and_keep_other_tasks_out()
+        {
+            using var app = new TestApp();
+            using var client = app.NewClient();
+            using var otherClient = app.NewClient();
+            await Register(client, "rider@example.com");
+            await Register(otherClient, "other@example.com");
+            using var scope = app.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var rider = await context.Users.SingleAsync(u => u.Email == "rider@example.com");
+            var other = await context.Users.SingleAsync(u => u.Email == "other@example.com");
+            var motorcycle = new Motorcycle { OwnerId = rider.Id, Brand = "Honda", Model = "CB500", Year = 2024 };
+            var deleted = new Motorcycle { OwnerId = rider.Id, Brand = "Yamaha", Model = "MT", Year = 2024, IsDeleted = true };
+            var due = new MaintenanceTask { OwnerId = rider.Id, Motorcycle = motorcycle, Title = "Due", DueDate = DateTime.Today };
+            context.AddRange(due,
+                new MaintenanceTask { OwnerId = rider.Id, Motorcycle = motorcycle, Title = "Past", DueDate = DateTime.Today.AddDays(-1) },
+                new MaintenanceTask { OwnerId = rider.Id, Motorcycle = motorcycle, Title = "Done", DueDate = DateTime.Today, IsCompleted = true },
+                new MaintenanceTask { OwnerId = rider.Id, Motorcycle = deleted, Title = "Deleted", DueDate = DateTime.Today },
+                new MaintenanceTask { OwnerId = other.Id, Motorcycle = motorcycle, Title = "Other", DueDate = DateTime.Today },
+                new MaintenanceTask { Motorcycle = motorcycle, Title = "Legacy", DueDate = DateTime.Today });
+            await context.SaveChangesAsync();
+            var token = await GetToken(client, "/Messages");
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 4)
+                .Select(_ => Task.Run(() => Post(client, "/Messages/RefreshReminders", token))));
+            Assert.All(responses, response => Assert.Equal(HttpStatusCode.Redirect, response.StatusCode));
+            Assert.Equal(due.Id, (await context.Messages.SingleAsync()).MaintenanceTaskId);
+            Assert.Equal(1, await context.MaintenanceTasks.CountAsync(t => t.DueDateReminderSent));
+
+            var edit = await Post(client, $"/MaintenanceTasks/Edit/{due.Id}", token,
+                ("Id", due.Id.ToString()), ("MotorcycleId", motorcycle.Id.ToString()), ("Title", due.Title),
+                ("DueDate", DateTime.Today.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            Assert.Equal(HttpStatusCode.Redirect, edit.StatusCode);
+            Assert.False(await context.MaintenanceTasks.AnyAsync(t => t.Id == due.Id && t.DueDateReminderSent));
+            Assert.Equal(HttpStatusCode.Redirect, (await Post(client, "/Messages/RefreshReminders", token)).StatusCode);
+            Assert.Equal(2, await context.Messages.CountAsync(m => m.MaintenanceTaskId == due.Id));
+            Assert.True(await context.MaintenanceTasks.AnyAsync(t => t.Id == due.Id && t.OneDayReminderSent));
+        }
+
+        [Fact]
+        public async Task A_failed_message_insert_rolls_back_the_reminder_claim()
+        {
+            using var app = new TestApp();
+            using var client = app.NewClient();
+            await Register(client, "rollback@example.com");
+            using var scope = app.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var rider = await context.Users.SingleAsync();
+            var motorcycle = new Motorcycle { OwnerId = rider.Id, Brand = "Honda", Model = "CB500", Year = 2024 };
+            context.MaintenanceTasks.Add(new MaintenanceTask
+            {
+                OwnerId = rider.Id, Motorcycle = motorcycle, Title = "Due", DueDate = DateTime.Today
+            });
+            await context.SaveChangesAsync();
+            await context.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER RejectMessage BEFORE INSERT ON Messages BEGIN SELECT RAISE(ABORT, 'Test failure'); END;");
+
+            using var reminderScope = app.Services.CreateScope();
+            var reminders = reminderScope.ServiceProvider.GetRequiredService<ReminderService>();
+            await Assert.ThrowsAsync<DbUpdateException>(
+                () => reminders.GenerateAsync(rider.Id, DateTime.Today, CancellationToken.None));
+
+            Assert.Empty(await context.Messages.ToListAsync());
+            Assert.False(await context.MaintenanceTasks.AnyAsync(t => t.DueDateReminderSent));
         }
     }
 }

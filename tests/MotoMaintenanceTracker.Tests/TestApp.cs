@@ -1,4 +1,8 @@
+using System.Collections.Concurrent;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -12,10 +16,12 @@ namespace MotoMaintenanceTracker.Tests
 {
     internal sealed class TestApp : WebApplicationFactory<Program>
     {
-        private readonly SqliteConnection _connection = new("Data Source=:memory:");
+        private readonly string _connectionString = $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+        private readonly SqliteConnection _connection;
 
         public TestApp()
         {
+            _connection = new SqliteConnection(_connectionString);
             _connection.Open();
             using var scope = Services.CreateScope();
             scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreated();
@@ -26,8 +32,10 @@ namespace MotoMaintenanceTracker.Tests
             builder.ConfigureServices(services =>
             {
                 services.AddDataProtection().UseEphemeralDataProtectionProvider();
+                services.Configure<KeyManagementOptions>(options =>
+                    options.XmlRepository = new TestKeyRepository());
                 services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
-                services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
+                services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connectionString));
             });
         }
 
@@ -47,6 +55,15 @@ namespace MotoMaintenanceTracker.Tests
             {
                 _connection.Dispose();
             }
+        }
+
+        private sealed class TestKeyRepository : IXmlRepository
+        {
+            private readonly ConcurrentQueue<XElement> _keys = new();
+
+            public IReadOnlyCollection<XElement> GetAllElements() => _keys.ToArray();
+
+            public void StoreElement(XElement element, string friendlyName) => _keys.Enqueue(new XElement(element));
         }
     }
 }

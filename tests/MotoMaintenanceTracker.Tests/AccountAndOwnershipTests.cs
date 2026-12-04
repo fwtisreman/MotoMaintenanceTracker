@@ -220,6 +220,11 @@ namespace MotoMaintenanceTracker.Tests
             Assert.Equal(owner.Id, task.OwnerId);
             Assert.Contains("Oil change", await client.GetStringAsync("/ServiceRecords"));
             Assert.Contains("Check chain", await client.GetStringAsync("/MaintenanceTasks"));
+            Assert.DoesNotContain(reminderTitle, await client.GetStringAsync("/Messages"));
+            Assert.Equal(HttpStatusCode.BadRequest, (await Post(client, "/Messages/RefreshReminders", null)).StatusCode);
+            Assert.Empty(await context.Messages.ToListAsync());
+            Assert.Equal(HttpStatusCode.Redirect, (await Post(client, "/Messages/RefreshReminders", token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Redirect, (await Post(client, "/Messages/RefreshReminders", token)).StatusCode);
             Assert.Contains(reminderTitle, await client.GetStringAsync("/Messages"));
             Assert.Contains(reminderTitle, await client.GetStringAsync("/Messages"));
             var reminder = await context.Messages.SingleAsync();

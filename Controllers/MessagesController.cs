@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.Services;
 
 namespace MotoMaintenanceTracker.Controllers
 {
@@ -12,19 +13,19 @@ namespace MotoMaintenanceTracker.Controllers
     public class MessagesController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly ReminderService _reminders;
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        public MessagesController(ApplicationDbContext context)
+        public MessagesController(ApplicationDbContext context, ReminderService reminders)
         {
             _context = context;
+            _reminders = reminders;
         }
 
         // Display active messages
         public async Task<IActionResult> Index()
         {
-            await GenerateMaintenanceReminders();
-
             var messages = await _context.MessagesFor(UserId)
                 .OrderBy(m => m.IsDismissed)
                 .ThenByDescending(m => m.CreatedAt)
@@ -33,84 +34,13 @@ namespace MotoMaintenanceTracker.Controllers
             return View(messages);
         }
 
-
-
-
-        private async Task GenerateMaintenanceReminders()
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RefreshReminders(CancellationToken cancellationToken)
         {
-            var today = DateTime.Today;
-
-            var tasks = await _context.MaintenanceTasksFor(UserId)
-                .Include(t => t.Motorcycle)
-                .Where(t =>
-                    !t.IsCompleted &&
-                    t.DueDate != null &&
-                    t.Motorcycle != null &&
-                    !t.Motorcycle.IsDeleted)
-                .ToListAsync();
-
-            foreach (var task in tasks)
-            {
-                var dueDate = task.DueDate!.Value.Date;
-                var daysUntilDue = (dueDate - today).Days;
-
-                // Do not generate reminders after the due date.
-                if (daysUntilDue < 0)
-                    continue;
-
-                string? title = null;
-                string? type = null;
-                string? stage = null;
-
-                if (daysUntilDue == 7 && !task.SevenDayReminderSent)
-                {
-                    title = "Maintenance coming up in 7 days";
-                    type = "Maintenance";
-                    stage = "7-day";
-                }
-                else if (daysUntilDue == 1 && !task.OneDayReminderSent)
-                {
-                    title = "Maintenance due tomorrow";
-                    type = "Maintenance";
-                    stage = "1-day";
-                }
-                else if (daysUntilDue == 0 && !task.DueDateReminderSent)
-                {
-                    title = "Maintenance due today";
-                    type = "Maintenance";
-                    stage = "Due date";
-                }
-
-                if (stage == null)
-                    continue;
-
-                var motorcycleName =
-                    $"{task.Motorcycle!.Brand} {task.Motorcycle.Model}";
-
-                _context.Messages.Add(new Message
-                {
-                    OwnerId = UserId,
-                    Title = title!,
-                    Content = $"{task.Title} for {motorcycleName} is due on {dueDate:dd MMM yyyy}.",
-                    Type = type!,
-                    MaintenanceTaskId = task.Id,
-                    CreatedAt = DateTime.Now,
-                    IsDismissed = false,
-                    IsRead = false
-                });
-
-                if (stage == "7-day")
-                    task.SevenDayReminderSent = true;
-                else if (stage == "1-day")
-                    task.OneDayReminderSent = true;
-                else if (stage == "Due date")
-                    task.DueDateReminderSent = true;
-            }
-
-            await _context.SaveChangesAsync();
+            await _reminders.GenerateAsync(UserId, DateTime.Now, cancellationToken);
+            return RedirectToAction(nameof(Index));
         }
-
-
 
 
         // Dismiss a message without permanently deleting it

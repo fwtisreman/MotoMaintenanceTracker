@@ -1,0 +1,32 @@
+@model MotoMaintenanceTracker.Areas.Admin.ViewModels.ServiceCategoryListItemViewModel
+
+@{
+    ViewData["Title"] = "Delete service category";
+}
+
+<div class="page-header">
+    <h1>Delete service category</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="admin-panel">
+            <p class="text-break"><strong>@Model.Name</strong></p>
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            @if (Model.RecordCount > 0)
+            {
+                <p>Categories linked to service records must be kept.</p>
+                <a asp-action="Index" class="btn btn-outline-light">Back to categories</a>
+            }
+            else
+            {
+                <p>Delete this category from the service record options?</p>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-danger">Delete category</button>
+                    <a asp-action="Index" class="btn btn-outline-light">Cancel</a>
+                </form>
+            }
+        </div>
+    </div>
+</div>

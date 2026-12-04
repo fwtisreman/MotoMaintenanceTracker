@@ -1,0 +1,7 @@
+@model MotoMaintenanceTracker.Areas.Admin.ViewModels.ServiceCategoryFormViewModel
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" maxlength="50" aria-describedby="category-name-error" />
+    <span asp-validation-for="Name" id="category-name-error" class="text-danger" aria-live="polite"></span>
+</div>

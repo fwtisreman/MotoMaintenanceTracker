@@ -1,4 +1,4 @@
-﻿# Motorcycle Maintenance Tracker
+# Motorcycle Maintenance Tracker
 
 ## Overview
 
@@ -13,6 +13,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 - Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle and can have a category.
 - Maintenance tasks: create, view, edit and delete planned tasks with an optional due date and due mileage.
 - Messages: select **Check for reminders** to generate reminders for tasks due in seven days, tomorrow or today. Messages can be dismissed or deleted.
+- Administration opens at `/Admin` for the Administrator role. The dashboard shows application totals and links to service category management.
 - Validation: server-side and client-side validation on all forms.
 - Responsive design: Bootstrap layout with a shared navigation bar and footer.
 
@@ -36,7 +37,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 ## Architecture
 
 - MVC: models describe the data, controllers handle requests, and Razor views display the result.
-- Dependency injection: `Program.cs` registers `ApplicationDbContext`, `ReminderService` and `AdministratorBootstrap`. The reminder service claims each due stage and saves its message in the same transaction.
+- Dependency injection: `Program.cs` registers `ApplicationDbContext`, `ReminderService`, `ServiceCategoryService` and `AdministratorBootstrap`. The reminder service claims each due stage and saves its message in the same transaction.
 - Layout, partial views and sections: every page uses the shared layout (Views/Shared/_Layout.cshtml). Forms add their validation scripts through a Scripts section and the _ValidationScriptsPartial partial view.
 
 ## Prerequisites
@@ -76,7 +77,7 @@ If you use a different SQL Server instance, change the Server part of the connec
 
 ### 4. Create the database
 
-The tracked migrations currently end at the Fundamentals schema. The Advanced model requires an Identity, ownership and category migration before it can run against SQL Server. Run the following command after the Advanced migration is available and the target database has been approved.
+The tracked migrations include `20261204014108_AddIdentityOwnershipAndServiceCategories`, which adds Identity, ownership and five seeded service categories. Verify the configured target before applying the tracked migrations.
 
     dotnet ef database update
 
@@ -106,6 +107,7 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
 
     MotoMaintenanceTracker/
     |-- Controllers/     Home, Motorcycles, ServiceRecords, MaintenanceTasks, Messages
+    |-- Areas/Admin/     Dashboard and service category management
     |-- Data/            ApplicationDbContext
     |-- Migrations/      EF Core migrations
     |-- Models/          Entity models
@@ -131,7 +133,7 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
    dotnet run --no-launch-profile -- --provision-first-admin <identity-user-id>
    ```
 
-4. Confirm the command succeeded, then sign out and sign back in to receive the new role. Clear the shell's connection-string override when finished.
+4. Confirm the command succeeded, then sign out and sign back in to receive the new role. Open **Admin** in the shared navigation. Clear the shell's connection-string override when finished.
 
 The command runs without starting the web server. It requires an existing User account, succeeds on repeat for the same administrator and refuses a different account after the first administrator has been assigned.
 

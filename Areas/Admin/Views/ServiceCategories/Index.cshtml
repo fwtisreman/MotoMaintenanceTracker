@@ -1,0 +1,53 @@
+@model IReadOnlyList<MotoMaintenanceTracker.Areas.Admin.ViewModels.ServiceCategoryListItemViewModel>
+
+@{
+    ViewData["Title"] = "Service categories";
+}
+
+<a asp-controller="Dashboard" asp-action="Index">Administration</a>
+<div class="page-header">
+    <div>
+        <h1>Service categories</h1>
+        <p class="text-white-50">Manage the categories riders can assign to service records.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Add category</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="admin-panel">No service categories yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-dark align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Service records</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var category in Model)
+                {
+                    <tr>
+                        <th scope="row" class="text-break">@category.Name</th>
+                        <td>@category.RecordCount</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-action="Edit" asp-route-id="@category.Id"
+                                   class="btn btn-sm btn-outline-light" aria-label="Edit @category.Name">Edit</a>
+                                @if (category.RecordCount == 0)
+                                {
+                                    <a asp-action="Delete" asp-route-id="@category.Id"
+                                       class="btn btn-sm btn-outline-danger" aria-label="Delete @category.Name">Delete</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

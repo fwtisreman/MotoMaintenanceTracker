@@ -1,0 +1,23 @@
+@model MotoMaintenanceTracker.Areas.Admin.ViewModels.ServiceCategoryFormViewModel
+
+@{
+    ViewData["Title"] = "Add service category";
+}
+
+<div class="page-header">
+    <h1>Add service category</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <form asp-action="Create" method="post" class="admin-panel">
+            <partial name="_CategoryFields" model="Model" />
+            <button type="submit" class="btn btn-primary">Add category</button>
+            <a asp-action="Index" class="btn btn-outline-light">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

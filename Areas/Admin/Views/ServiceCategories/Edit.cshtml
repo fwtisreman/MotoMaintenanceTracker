@@ -1,0 +1,23 @@
+@model MotoMaintenanceTracker.Areas.Admin.ViewModels.ServiceCategoryFormViewModel
+
+@{
+    ViewData["Title"] = "Edit service category";
+}
+
+<div class="page-header">
+    <h1>Edit service category</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <form asp-action="Edit" asp-route-id="@(ViewContext.RouteData.Values["id"])" method="post" class="admin-panel">
+            <partial name="_CategoryFields" model="Model" />
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a asp-action="Index" class="btn btn-outline-light">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -29,6 +29,8 @@ namespace MotoMaintenanceTracker
             }
             builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
             builder.Services.AddScoped<MotorcycleService>();
+            builder.Services.AddScoped<ServiceRecordService>();
+            builder.Services.AddScoped<MaintenanceTaskService>();
             builder.Services.AddScoped<ReminderService>();
             builder.Services.AddScoped<ServiceCategoryService>();
             builder.Services.AddScoped<AdministratorBootstrap>();

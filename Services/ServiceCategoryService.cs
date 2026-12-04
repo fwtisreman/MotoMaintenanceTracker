@@ -13,6 +13,11 @@ namespace MotoMaintenanceTracker.Services
             _context = context;
         }
 
+        public Task<List<ServiceCategory>> OptionsAsync()
+        {
+            return _context.ServiceCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+        }
+
         public async Task<bool> TrySaveAsync(ServiceCategory category, string name)
         {
             name = name.Trim();

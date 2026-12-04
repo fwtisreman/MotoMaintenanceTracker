@@ -1,51 +1,39 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.Services;
 
 namespace MotoMaintenanceTracker.Controllers
 {
     [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class ServiceRecordsController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ServiceRecordService _records;
+        private readonly MotorcycleService _motorcycles;
+        private readonly ServiceCategoryService _categories;
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        public ServiceRecordsController(ApplicationDbContext context)
+        public ServiceRecordsController(ServiceRecordService records, MotorcycleService motorcycles,
+            ServiceCategoryService categories)
         {
-            _context = context;
+            _records = records;
+            _motorcycles = motorcycles;
+            _categories = categories;
         }
 
         public async Task<IActionResult> Index()
         {
-            var records = await _context.ServiceRecordsFor(UserId)
-                .Include(s => s.Motorcycle)
-                .Include(s => s.ServiceCategory)
-                .ToListAsync();
-
-            return View(records);
+            return View(await _records.ListAsync(UserId));
         }
 
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var record = await _context.ServiceRecordsFor(UserId)
-                .Include(s => s.Motorcycle)
-                .Include(s => s.ServiceCategory)
-                .FirstOrDefaultAsync(s => s.Id == id);
-
+            var record = id.HasValue ? await _records.FindAsync(UserId, id.Value) : null;
             if (record == null)
-            {
                 return NotFound();
-            }
 
             return View(record);
         }
@@ -58,35 +46,17 @@ namespace MotoMaintenanceTracker.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            [Bind("MotorcycleId,ServiceCategoryId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord serviceRecord)
+        public Task<IActionResult> Create(
+            [Bind("MotorcycleId,ServiceCategoryId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord record)
         {
-            await ValidateRecordAsync(serviceRecord);
-
-            if (!ModelState.IsValid)
-            {
-                await LoadFormOptionsAsync(serviceRecord);
-                return View(serviceRecord);
-            }
-
-            _context.ServiceRecords.Add(serviceRecord);
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction(nameof(Index));
+            return SaveAsync(null, record, nameof(Create));
         }
 
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var record = await _context.ServiceRecordsFor(UserId).FirstOrDefaultAsync(s => s.Id == id);
+            var record = id.HasValue ? await _records.FindAsync(UserId, id.Value) : null;
             if (record == null)
-            {
                 return NotFound();
-            }
 
             await LoadFormOptionsAsync(record);
             return View(record);
@@ -95,113 +65,54 @@ namespace MotoMaintenanceTracker.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit([FromRoute] int id,
-            [Bind("Id,MotorcycleId,ServiceCategoryId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord serviceRecord)
+            [Bind("Id,MotorcycleId,ServiceCategoryId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord record)
         {
-            if (id != serviceRecord.Id)
-            {
+            if (id != record.Id)
                 return NotFound();
-            }
 
-            var existing = await _context.ServiceRecordsFor(UserId).FirstOrDefaultAsync(s => s.Id == id);
-            if (existing == null)
-            {
-                return NotFound();
-            }
-
-            await ValidateRecordAsync(serviceRecord);
-
-            if (!ModelState.IsValid)
-            {
-                await LoadFormOptionsAsync(serviceRecord);
-                return View(serviceRecord);
-            }
-
-            // Copy the edited values onto the record loaded from the database
-            existing.MotorcycleId = serviceRecord.MotorcycleId;
-            existing.ServiceCategoryId = serviceRecord.ServiceCategoryId;
-            existing.ServiceType = serviceRecord.ServiceType;
-            existing.ServiceDate = serviceRecord.ServiceDate;
-            existing.Mileage = serviceRecord.Mileage;
-            existing.Cost = serviceRecord.Cost;
-            existing.Notes = serviceRecord.Notes;
-
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction(nameof(Index));
+            return await SaveAsync(id, record, nameof(Edit));
         }
 
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var record = await _context.ServiceRecordsFor(UserId)
-                .Include(s => s.Motorcycle)
-                .FirstOrDefaultAsync(s => s.Id == id);
-
-            if (record == null)
-            {
-                return NotFound();
-            }
-
-            return View(record);
+            var record = id.HasValue ? await _records.FindAsync(UserId, id.Value) : null;
+            return record == null ? NotFound() : View(record);
         }
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
         {
-            var record = await _context.ServiceRecordsFor(UserId).FirstOrDefaultAsync(s => s.Id == id);
-
-            if (record == null)
-            {
+            if (!await _records.DeleteAsync(UserId, id))
                 return NotFound();
-            }
 
-            _context.ServiceRecords.Remove(record);
-            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<IActionResult> SaveAsync(int? id, ServiceRecord record, string viewName)
+        {
+            var errors = await _records.SaveAsync(UserId, id, record, !ModelState.IsValid);
+            if (errors == null)
+                return NotFound();
+
+            foreach (var error in errors)
+                ModelState.AddModelError(error.Field, error.Message);
+
+            if (!ModelState.IsValid)
+            {
+                await LoadFormOptionsAsync(record);
+                return View(viewName, record);
+            }
 
             return RedirectToAction(nameof(Index));
         }
 
         private async Task LoadFormOptionsAsync(ServiceRecord? record = null)
         {
-            var motorcycles = await _context.MotorcyclesFor(UserId)
-                .Where(m => !m.IsDeleted)
-                .Select(m => new { m.Id, Name = m.Brand + " " + m.Model })
-                .ToListAsync();
-
-            var categories = await _context.ServiceCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
-
+            var motorcycles = await _motorcycles.OptionsAsync(UserId);
             ViewData["MotorcycleId"] = new SelectList(motorcycles, "Id", "Name", record?.MotorcycleId);
+            var categories = await _categories.OptionsAsync();
             ViewData["ServiceCategoryId"] = new SelectList(categories, "Id", "Name", record?.ServiceCategoryId);
-        }
-
-        // Checks the rules that data annotations can't express
-        private async Task ValidateRecordAsync(ServiceRecord record)
-        {
-            if (record.ServiceDate.Date > DateTime.Today)
-            {
-                ModelState.AddModelError(nameof(record.ServiceDate),
-                    "Service date cannot be in the future.");
-            }
-
-            var motorcycleExists = await _context.MotorcyclesFor(UserId)
-                .AnyAsync(m => m.Id == record.MotorcycleId && !m.IsDeleted);
-
-            if (!motorcycleExists)
-            {
-                ModelState.AddModelError(nameof(record.MotorcycleId),
-                    "Please select a valid motorcycle.");
-            }
-
-            if (record.ServiceCategoryId is int categoryId &&
-                !await _context.ServiceCategories.AnyAsync(c => c.Id == categoryId))
-            {
-                ModelState.AddModelError(nameof(record.ServiceCategoryId), "Please select a valid service category.");
-            }
         }
     }
 }

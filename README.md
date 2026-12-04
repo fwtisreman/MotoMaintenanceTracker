@@ -10,7 +10,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 
 - Home page: an overview with quick access to every section of the application.
 - Motorcycles: create, view, edit and delete motorcycles. Deleting is a soft delete: the record stays in the database but is hidden from the application.
-- Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle.
+- Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle and can have a category.
 - Maintenance tasks: create, view, edit and delete planned tasks with an optional due date and due mileage.
 - Messages (reminders): reminders are generated automatically 7 days before, 1 day before and on the due date of a task. Messages can be dismissed or deleted.
 - Validation: server-side and client-side validation on all forms.
@@ -29,6 +29,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 
 - Motorcycle: brand, model, year, mileage and a flag that marks it as deleted. One motorcycle has many service records.
 - ServiceRecord: service type, date, mileage, cost and notes. Belongs to one motorcycle.
+- ServiceCategory: a named reference category with a unique, case-insensitive name. A record can keep its original service type with or without a category. Categories in use are protected from deletion.
 - MaintenanceTask: title, description, due date, due mileage, completion status and reminder flags. Linked to a motorcycle.
 - Message: a reminder with a title, content, type and read/dismissed state. Linked to a maintenance task.
 
@@ -75,7 +76,7 @@ If you use a different SQL Server instance, change the Server part of the connec
 
 ### 4. Create the database
 
-The tracked migrations currently end at the Fundamentals schema. The Advanced model requires an migration for Identity and ownership before it can run against SQL Server. Run the following command after the Advanced migration is available and the target database has been approved.
+The tracked migrations currently end at the Fundamentals schema. The Advanced model requires an Identity, ownership and category migration before it can run against SQL Server. Run the following command after the Advanced migration is available and the target database has been approved.
 
     dotnet ef database update
 
@@ -97,6 +98,7 @@ Server-side rules are defined with data annotations on the models (Required, Str
 - Maintenance due dates cannot be in the past.
 - A due mileage cannot be lower than the motorcycle's current mileage.
 - A service record or task must belong to an existing motorcycle that has not been deleted.
+- A selected service category must exist. The database also enforces that relationship, category name uniqueness and a nonblank category name.
 
 Client-side validation uses jQuery Validation and the unobtrusive validation scripts, so most errors appear before the form is submitted. Forms also use the anti-forgery token, and controllers accept only the expected fields from each form.
 

@@ -14,6 +14,7 @@ namespace MotoMaintenanceTracker.Data
         { }
         public DbSet<Motorcycle> Motorcycles { get; set; }
         public DbSet<ServiceRecord> ServiceRecords { get; set; }
+        public DbSet<ServiceCategory> ServiceCategories { get; set; }
 
         public DbSet<MaintenanceTask> MaintenanceTasks { get; set; }
 
@@ -73,6 +74,22 @@ namespace MotoMaintenanceTracker.Data
             modelBuilder.Entity<ServiceRecord>()
                 .Property(s => s.Cost)
                 .HasPrecision(10, 2);
+
+            modelBuilder.Entity<ServiceRecord>().HasOne(s => s.ServiceCategory).WithMany()
+                .HasForeignKey(s => s.ServiceCategoryId).OnDelete(DeleteBehavior.ClientNoAction);
+
+            var categories = modelBuilder.Entity<ServiceCategory>();
+            categories.ToTable(table => table.HasCheckConstraint("CK_ServiceCategories_Name_NotBlank",
+                "LTRIM(RTRIM([Name])) <> ''"));
+            categories.Property(c => c.Name).UseCollation(Database.IsSqlServer()
+                ? "Latin1_General_100_CI_AS_SC" : "NOCASE");
+            categories.HasIndex(c => c.Name).IsUnique();
+            categories.HasData(
+                new ServiceCategory { Id = 1, Name = "Engine and fluids" },
+                new ServiceCategory { Id = 2, Name = "Brakes" },
+                new ServiceCategory { Id = 3, Name = "Tyres and wheels" },
+                new ServiceCategory { Id = 4, Name = "Drivetrain" },
+                new ServiceCategory { Id = 5, Name = "Electrical" });
 
             modelBuilder.Entity<MaintenanceTask>()
             .HasOne(t => t.Motorcycle)

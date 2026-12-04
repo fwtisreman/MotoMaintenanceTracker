@@ -24,6 +24,7 @@ namespace MotoMaintenanceTracker.Controllers
         {
             var records = await _context.ServiceRecordsFor(UserId)
                 .Include(s => s.Motorcycle)
+                .Include(s => s.ServiceCategory)
                 .ToListAsync();
 
             return View(records);
@@ -38,6 +39,7 @@ namespace MotoMaintenanceTracker.Controllers
 
             var record = await _context.ServiceRecordsFor(UserId)
                 .Include(s => s.Motorcycle)
+                .Include(s => s.ServiceCategory)
                 .FirstOrDefaultAsync(s => s.Id == id);
 
             if (record == null)
@@ -50,20 +52,20 @@ namespace MotoMaintenanceTracker.Controllers
 
         public async Task<IActionResult> Create()
         {
-            await LoadMotorcyclesAsync();
+            await LoadFormOptionsAsync();
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("MotorcycleId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord serviceRecord)
+            [Bind("MotorcycleId,ServiceCategoryId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord serviceRecord)
         {
             await ValidateRecordAsync(serviceRecord);
 
             if (!ModelState.IsValid)
             {
-                await LoadMotorcyclesAsync(serviceRecord.MotorcycleId);
+                await LoadFormOptionsAsync(serviceRecord);
                 return View(serviceRecord);
             }
 
@@ -86,14 +88,14 @@ namespace MotoMaintenanceTracker.Controllers
                 return NotFound();
             }
 
-            await LoadMotorcyclesAsync(record.MotorcycleId);
+            await LoadFormOptionsAsync(record);
             return View(record);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit([FromRoute] int id,
-            [Bind("Id,MotorcycleId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord serviceRecord)
+            [Bind("Id,MotorcycleId,ServiceCategoryId,ServiceType,ServiceDate,Mileage,Cost,Notes")] ServiceRecord serviceRecord)
         {
             if (id != serviceRecord.Id)
             {
@@ -110,12 +112,13 @@ namespace MotoMaintenanceTracker.Controllers
 
             if (!ModelState.IsValid)
             {
-                await LoadMotorcyclesAsync(serviceRecord.MotorcycleId);
+                await LoadFormOptionsAsync(serviceRecord);
                 return View(serviceRecord);
             }
 
             // Copy the edited values onto the record loaded from the database
             existing.MotorcycleId = serviceRecord.MotorcycleId;
+            existing.ServiceCategoryId = serviceRecord.ServiceCategoryId;
             existing.ServiceType = serviceRecord.ServiceType;
             existing.ServiceDate = serviceRecord.ServiceDate;
             existing.Mileage = serviceRecord.Mileage;
@@ -163,15 +166,17 @@ namespace MotoMaintenanceTracker.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Fills the motorcycle dropdown with motorcycles that are not deleted
-        private async Task LoadMotorcyclesAsync(int? selectedId = null)
+        private async Task LoadFormOptionsAsync(ServiceRecord? record = null)
         {
             var motorcycles = await _context.MotorcyclesFor(UserId)
                 .Where(m => !m.IsDeleted)
                 .Select(m => new { m.Id, Name = m.Brand + " " + m.Model })
                 .ToListAsync();
 
-            ViewData["MotorcycleId"] = new SelectList(motorcycles, "Id", "Name", selectedId);
+            var categories = await _context.ServiceCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+
+            ViewData["MotorcycleId"] = new SelectList(motorcycles, "Id", "Name", record?.MotorcycleId);
+            ViewData["ServiceCategoryId"] = new SelectList(categories, "Id", "Name", record?.ServiceCategoryId);
         }
 
         // Checks the rules that data annotations can't express
@@ -190,6 +195,12 @@ namespace MotoMaintenanceTracker.Controllers
             {
                 ModelState.AddModelError(nameof(record.MotorcycleId),
                     "Please select a valid motorcycle.");
+            }
+
+            if (record.ServiceCategoryId is int categoryId &&
+                !await _context.ServiceCategories.AnyAsync(c => c.Id == categoryId))
+            {
+                ModelState.AddModelError(nameof(record.ServiceCategoryId), "Please select a valid service category.");
             }
         }
     }

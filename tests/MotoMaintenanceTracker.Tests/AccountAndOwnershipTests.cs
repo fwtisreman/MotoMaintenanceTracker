@@ -240,7 +240,7 @@ namespace MotoMaintenanceTracker.Tests
             Assert.True(saved.IsDeleted);
         }
 
-        private static async Task Register(HttpClient client, string email, string? token = null,
+        internal static async Task Register(HttpClient client, string email, string? token = null,
             params (string, string)[] extra)
         {
             token ??= await GetToken(client, "/Account/Register");
@@ -249,7 +249,7 @@ namespace MotoMaintenanceTracker.Tests
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         }
 
-        private static async Task<string> GetToken(HttpClient client, string path)
+        internal static async Task<string> GetToken(HttpClient client, string path)
         {
             var html = await client.GetStringAsync(path);
             var match = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
@@ -257,7 +257,7 @@ namespace MotoMaintenanceTracker.Tests
             return WebUtility.HtmlDecode(match.Groups[1].Value);
         }
 
-        private static async Task<HttpResponseMessage> Post(HttpClient client, string path, string? token,
+        internal static async Task<HttpResponseMessage> Post(HttpClient client, string path, string? token,
             params (string Key, string Value)[] fields)
         {
             var values = fields.Select(field => new KeyValuePair<string, string>(field.Key, field.Value)).ToList();

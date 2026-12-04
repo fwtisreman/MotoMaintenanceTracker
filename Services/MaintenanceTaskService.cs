@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Services
 {
@@ -13,13 +14,22 @@ namespace MotoMaintenanceTracker.Services
             _context = context;
         }
 
-        public Task<List<MaintenanceTask>> ListAsync(string userId)
+        public Task<PagedList<MaintenanceTask>> ListAsync(string userId, MaintenanceTaskFilters filters, int? page = null)
         {
-            return _context.MaintenanceTasksFor(userId).AsNoTracking()
-                .Where(t => t.Motorcycle == null || !t.Motorcycle.IsDeleted)
-                .Include(t => t.Motorcycle)
-                .OrderBy(t => t.Id)
-                .ToListAsync();
+            var query = _context.MaintenanceTasksFor(userId).AsNoTracking()
+                .Where(t => t.Motorcycle == null || !t.Motorcycle.IsDeleted);
+            if (filters.MotorcycleId > 0)
+                query = query.Where(t => t.MotorcycleId == filters.MotorcycleId);
+            if (filters.Completed.HasValue)
+                query = query.Where(t => t.IsCompleted == filters.Completed.Value);
+
+            var today = DateTime.Today;
+            if (filters.Due == "overdue")
+                query = query.Where(t => !t.IsCompleted && t.DueDate < today);
+            else if (filters.Due == "upcoming")
+                query = query.Where(t => !t.IsCompleted && t.DueDate >= today);
+
+            return PagedQuery.LoadAsync(query.Include(t => t.Motorcycle).OrderBy(t => t.Id), page);
         }
 
         public Task<MaintenanceTask?> FindAsync(string userId, int id)

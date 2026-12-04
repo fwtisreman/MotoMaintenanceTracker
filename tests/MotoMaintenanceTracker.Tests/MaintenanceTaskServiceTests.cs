@@ -79,7 +79,7 @@ namespace MotoMaintenanceTracker.Tests
             input.MotorcycleId = 1;
             input.DueMileage = 5000;
             Assert.Empty((await service.SaveAsync("alice", null, input))!);
-            Assert.Equal(5000, Assert.Single(await service.ListAsync("alice")).DueMileage);
+            Assert.Equal(5000, Assert.Single((await service.ListAsync("alice", new())).Items).DueMileage);
         }
     }
 }

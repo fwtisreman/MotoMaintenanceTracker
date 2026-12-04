@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MotoMaintenanceTracker.Models;
 using MotoMaintenanceTracker.Services;
+using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Controllers
 {
@@ -21,9 +22,12 @@ namespace MotoMaintenanceTracker.Controllers
             _motorcycles = motorcycles;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index([FromQuery] MaintenanceTaskFilters filters, [FromQuery] int? page)
         {
-            return View(await _tasks.ListAsync(UserId));
+            var motorcycles = await _motorcycles.OptionsAsync(UserId);
+            ViewData["MotorcycleOptions"] = new SelectList(motorcycles, "Id", "Name", filters.MotorcycleId);
+            ViewData["Filters"] = filters;
+            return View(await _tasks.ListAsync(UserId, filters, page));
         }
 
         public async Task<IActionResult> Details(int? id)

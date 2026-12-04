@@ -33,7 +33,7 @@ namespace MotoMaintenanceTracker.Tests
 
             input.MotorcycleId = 1;
             Assert.Empty((await service.SaveAsync("alice", null, input))!);
-            var record = Assert.Single(await service.ListAsync("alice"));
+            var record = Assert.Single((await service.ListAsync("alice", new())).Items);
             Assert.Null(record.ServiceCategoryId);
             Assert.Null(await service.SaveAsync("bob", record.Id, input));
             Assert.False(await service.DeleteAsync("bob", record.Id));

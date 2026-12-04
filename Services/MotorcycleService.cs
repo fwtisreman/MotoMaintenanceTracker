@@ -38,11 +38,12 @@ namespace MotoMaintenanceTracker.Services
             return PagedQuery.LoadAsync(query.OrderBy(m => m.Id), page);
         }
 
-        public Task<List<MotorcycleOption>> OptionsAsync(string userId)
+        public Task<List<MotorcycleOption>> OptionsAsync(string userId, bool includeArchived = false)
         {
-            return ActiveMotorcycles(userId)
-                .OrderBy(m => m.Id)
-                .Select(m => new MotorcycleOption(m.Id, m.Brand + " " + m.Model, m.Mileage))
+            var query = includeArchived ? _context.MotorcyclesFor(userId) : ActiveMotorcycles(userId);
+            return query.OrderBy(m => m.Id)
+                .Select(m => new MotorcycleOption(m.Id,
+                    m.Brand + " " + m.Model + (m.IsDeleted ? " (archived)" : ""), m.Mileage))
                 .ToListAsync();
         }
 

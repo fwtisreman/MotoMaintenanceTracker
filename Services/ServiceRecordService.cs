@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Services
 {
@@ -13,13 +14,36 @@ namespace MotoMaintenanceTracker.Services
             _context = context;
         }
 
-        public Task<List<ServiceRecord>> ListAsync(string userId)
+        public Task<PagedList<ServiceRecord>> ListAsync(string userId, ServiceRecordFilters filters, int? page = null)
         {
-            return _context.ServiceRecordsFor(userId).AsNoTracking()
+            var query = _context.ServiceRecordsFor(userId).AsNoTracking();
+            if (filters.MotorcycleId > 0)
+                query = query.Where(s => s.MotorcycleId == filters.MotorcycleId);
+            if (filters.ServiceCategoryId > 0)
+                query = query.Where(s => s.ServiceCategoryId == filters.ServiceCategoryId);
+            if (filters.FromDate.HasValue)
+            {
+                var start = filters.FromDate.Value.ToDateTime(TimeOnly.MinValue);
+                query = query.Where(s => s.ServiceDate >= start);
+            }
+
+            if (filters.ToDate.HasValue)
+            {
+                var end = filters.ToDate.Value.ToDateTime(TimeOnly.MaxValue);
+                query = query.Where(s => s.ServiceDate <= end);
+            }
+
+            if (!string.IsNullOrWhiteSpace(filters.Search))
+            {
+                var term = filters.Search.Trim().ToLowerInvariant();
+                query = query.Where(s => s.ServiceType.ToLower().Contains(term) ||
+                    (s.Notes != null && s.Notes.ToLower().Contains(term)));
+            }
+
+            return PagedQuery.LoadAsync(query
                 .Include(s => s.Motorcycle)
                 .Include(s => s.ServiceCategory)
-                .OrderBy(s => s.Id)
-                .ToListAsync();
+                .OrderBy(s => s.Id), page);
         }
 
         public Task<ServiceRecord?> FindAsync(string userId, int id)

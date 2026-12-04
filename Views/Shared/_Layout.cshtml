@@ -1,10 +1,11 @@
-﻿@using System.Security.Claims
+@using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
 @using MotoMaintenanceTracker.Models
 @inject MotoMaintenanceTracker.Data.ApplicationDbContext Db
 
 @{
     var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var inAdminArea = ViewContext.RouteData.Values["area"]?.ToString() == "Admin";
     var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     var isMember = userId != null &&
         (User.IsInRole(ApplicationRoles.User) || User.IsInRole(ApplicationRoles.Administrator));
@@ -28,7 +29,7 @@
         <nav class="navbar navbar-expand-lg navbar-dark moto-navbar">
             <div class="container">
                 <a class="navbar-brand moto-brand"
-                   asp-controller="Home"
+                   asp-area="" asp-controller="Home"
                    asp-action="Index">
                     <span class="brand-mark">M</span>
                     <span>MOTO<span class="brand-highlight">TRACKER</span></span>
@@ -48,7 +49,7 @@
                     <ul class="navbar-nav ms-auto align-items-lg-center">
                         <li class="nav-item">
                             <a class="nav-link @(current == "Home" ? "active" : "")"
-                               asp-controller="Home" asp-action="Index">
+                               asp-area="" asp-controller="Home" asp-action="Index">
                                 Home
                             </a>
                         </li>
@@ -56,25 +57,25 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link @(current == "Motorcycles" ? "active" : "")"
-                                   asp-controller="Motorcycles" asp-action="Index">
+                                   asp-area="" asp-controller="Motorcycles" asp-action="Index">
                                     Motorcycles
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(current == "ServiceRecords" ? "active" : "")"
-                                   asp-controller="ServiceRecords" asp-action="Index">
+                                   asp-area="" asp-controller="ServiceRecords" asp-action="Index">
                                     Service Records
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(current == "MaintenanceTasks" ? "active" : "")"
-                                   asp-controller="MaintenanceTasks" asp-action="Index">
+                                   asp-area="" asp-controller="MaintenanceTasks" asp-action="Index">
                                     Maintenance
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(current == "Messages" ? "active" : "")"
-                                   asp-controller="Messages" asp-action="Index">
+                                   asp-area="" asp-controller="Messages" asp-action="Index">
                                     Messages
                                     @{
                                         var activeMessages = ViewContext.RouteData.Values["action"]?.ToString() == "Error"
@@ -90,10 +91,17 @@
                                 </a>
                             </li>
                         }
+                        @if (User.IsInRole(ApplicationRoles.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(inAdminArea ? "active" : "")"
+                                   asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
+                            </li>
+                        }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                                     <button type="submit" class="nav-link">Log out</button>
                                 </form>
                             </li>
@@ -101,10 +109,10 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a>
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Account" asp-action="Register">Register</a>
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
                             </li>
                         }
                     </ul>

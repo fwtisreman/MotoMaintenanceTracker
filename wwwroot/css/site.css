@@ -521,3 +521,23 @@ input[type="date"]::-webkit-calendar-picker-indicator {
         color: #b0b5bd !important;
     }
 
+
+/* Administration */
+.admin-panel {
+    padding: 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top-color: var(--orange);
+    border-radius: .75rem;
+}
+
+.admin-panel dt {
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+.admin-panel dd {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    margin: .25rem 0 0;
+}

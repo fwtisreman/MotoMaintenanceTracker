@@ -12,7 +12,7 @@ namespace MotoMaintenanceTracker.Tests
 {
     public class AccountAndOwnershipTests
     {
-        private const string Password = "Workshop!47";
+        internal const string Password = "Workshop!47";
 
         [Theory]
         [InlineData("/Motorcycles")]

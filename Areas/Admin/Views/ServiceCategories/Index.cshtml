@@ -1,7 +1,12 @@
-@model IReadOnlyList<MotoMaintenanceTracker.Areas.Admin.ViewModels.ServiceCategoryListItemViewModel>
+@using MotoMaintenanceTracker.Areas.Admin.ViewModels
+@model MotoMaintenanceTracker.ViewModels.PagedList<ServiceCategoryListItemViewModel>
 
 @{
     ViewData["Title"] = "Service categories";
+    var search = ViewData["Search"] as string;
+    var filters = new Dictionary<string, string>();
+    if (!string.IsNullOrEmpty(search))
+        filters["search"] = search;
 }
 
 <a asp-controller="Dashboard" asp-action="Index">Administration</a>
@@ -13,9 +18,21 @@
     <a asp-action="Create" class="btn btn-primary">Add category</a>
 </div>
 
-@if (Model.Count == 0)
+<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-sm-6 col-lg-4">
+        <label for="search" class="form-label">Category name</label>
+        <input id="search" name="search" type="search" value="@search" class="form-control" />
+    </div>
+    <div class="col-auto d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-light">Clear filters</a>
+    </div>
+</form>
+
+<p class="text-white-50 mb-2">@Model.Page.TotalCount @(Model.Page.TotalCount == 1 ? "result" : "results")</p>
+@if (Model.Items.Count == 0)
 {
-    <p class="admin-panel">No service categories yet.</p>
+    <p class="admin-panel">No service categories match your search.</p>
 }
 else
 {
@@ -29,7 +46,7 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var category in Model)
+                @foreach (var category in Model.Items)
                 {
                     <tr>
                         <th scope="row" class="text-break">@category.Name</th>
@@ -51,3 +68,5 @@ else
         </table>
     </div>
 }
+
+@await Html.PartialAsync("/Views/Shared/_Pagination.cshtml", (Model.Page, filters))

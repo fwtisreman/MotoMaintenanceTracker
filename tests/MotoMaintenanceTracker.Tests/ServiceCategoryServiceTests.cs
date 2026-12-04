@@ -20,7 +20,7 @@ namespace MotoMaintenanceTracker.Tests
             Assert.Equal(CategoryChange.NotFound, await service.SaveAsync(999, "Missing"));
 
             Assert.Equal(CategoryChange.Saved, await service.SaveAsync(null, "  Suspension  "));
-            var category = Assert.Single(await service.ListAsync(), c => c.Name == "Suspension");
+            var category = Assert.Single((await service.ListAsync()).Items, c => c.Name == "Suspension");
             Assert.Equal(CategoryChange.Saved, await service.SaveAsync(category.Id, "suspension"));
             Assert.Equal("suspension", await service.FindNameAsync(category.Id));
             Assert.Equal(CategoryChange.Saved, await service.DeleteAsync(category.Id));

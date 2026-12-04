@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Areas.Admin.ViewModels;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Services
 {
@@ -28,9 +29,16 @@ namespace MotoMaintenanceTracker.Services
             return _context.ServiceCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
         }
 
-        public Task<List<ServiceCategoryListItemViewModel>> ListAsync()
+        public Task<PagedList<ServiceCategoryListItemViewModel>> ListAsync(string? search = null, int? page = null)
         {
-            return CategoryUsage().OrderBy(c => c.Name).ThenBy(c => c.Id).ToListAsync();
+            var query = CategoryUsage();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLowerInvariant();
+                query = query.Where(c => c.Name.ToLower().Contains(term));
+            }
+
+            return PagedQuery.LoadAsync(query.OrderBy(c => c.Name).ThenBy(c => c.Id), page);
         }
 
         public Task<ServiceCategoryListItemViewModel?> FindUsageAsync(int id)

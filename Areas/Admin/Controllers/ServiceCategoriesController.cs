@@ -18,9 +18,10 @@ namespace MotoMaintenanceTracker.Areas.Admin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index([FromQuery] string? search, [FromQuery] int? page)
         {
-            return View(await _categories.ListAsync());
+            ViewData["Search"] = search?.Trim();
+            return View(await _categories.ListAsync(search, page));
         }
 
         [HttpGet]

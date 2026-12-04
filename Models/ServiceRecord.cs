@@ -10,6 +10,10 @@ namespace MotoMaintenanceTracker.Models
 
         public Motorcycle? Motorcycle { get; set; }
 
+        [Display(Name = "Service category")]
+        public int? ServiceCategoryId { get; set; }
+        public ServiceCategory? ServiceCategory { get; set; }
+
         [Required]
         [StringLength(50)]
         [Display(Name = "Service type")]

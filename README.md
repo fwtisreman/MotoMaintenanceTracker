@@ -4,15 +4,15 @@
 
 Motorcycle Maintenance Tracker is an ASP.NET Core MVC web application for motorcycle owners. It lets users register their motorcycles, record completed services, plan upcoming maintenance tasks and receive reminders when a task is about to be due.
 
-The project was created for the SoftUni ASP.NET Fundamentals course.
+The project began in the SoftUni ASP.NET Fundamentals course and is being extended for ASP.NET Advanced.
 
 ## Features
 
 - Home page: an overview with quick access to every section of the application.
 - Motorcycles: create, view, edit and delete motorcycles. Deleting is a soft delete: the record stays in the database but is hidden from the application.
-- Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle.
+- Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle and can have a category.
 - Maintenance tasks: create, view, edit and delete planned tasks with an optional due date and due mileage.
-- Messages (reminders): reminders are generated automatically 7 days before, 1 day before and on the due date of a task. Messages can be dismissed or deleted.
+- Messages: select **Check for reminders** to generate reminders for tasks due in seven days, tomorrow or today. Messages can be dismissed or deleted.
 - Validation: server-side and client-side validation on all forms.
 - Responsive design: Bootstrap layout with a shared navigation bar and footer.
 
@@ -29,13 +29,14 @@ The project was created for the SoftUni ASP.NET Fundamentals course.
 
 - Motorcycle: brand, model, year, mileage and a flag that marks it as deleted. One motorcycle has many service records.
 - ServiceRecord: service type, date, mileage, cost and notes. Belongs to one motorcycle.
+- ServiceCategory: a named reference category with a unique, case-insensitive name. A record can keep its original service type with or without a category. Categories in use are protected from deletion.
 - MaintenanceTask: title, description, due date, due mileage, completion status and reminder flags. Linked to a motorcycle.
 - Message: a reminder with a title, content, type and read/dismissed state. Linked to a maintenance task.
 
 ## Architecture
 
 - MVC: models describe the data, controllers handle requests, and Razor views display the result.
-- Dependency injection: ApplicationDbContext is registered in Program.cs and injected into each controller through its constructor.
+- Dependency injection: `Program.cs` registers `ApplicationDbContext`, `ReminderService` and `AdministratorBootstrap`. The reminder service claims each due stage and saves its message in the same transaction.
 - Layout, partial views and sections: every page uses the shared layout (Views/Shared/_Layout.cshtml). Forms add their validation scripts through a Scripts section and the _ValidationScriptsPartial partial view.
 
 ## Prerequisites
@@ -75,6 +76,8 @@ If you use a different SQL Server instance, change the Server part of the connec
 
 ### 4. Create the database
 
+The tracked migrations currently end at the Fundamentals schema. The Advanced model requires an Identity, ownership and category migration before it can run against SQL Server. Run the following command after the Advanced migration is available and the target database has been approved.
+
     dotnet ef database update
 
 This applies the existing migrations and creates the database. In Visual Studio you can run Update-Database in the Package Manager Console instead.
@@ -83,7 +86,7 @@ This applies the existing migrations and creates the database. In Visual Studio 
 
     dotnet run
 
-Open the HTTPS address shown in the terminal. The database starts empty, so add a motorcycle first, then add service records and maintenance tasks for it.
+After the Advanced migration has been applied, open the HTTPS address shown in the terminal. Register and sign in, add a motorcycle, then add service records and maintenance tasks for it.
 
 Note: Bootstrap Icons are loaded from a CDN, so an internet connection is needed to see the icons on the home page.
 
@@ -95,6 +98,7 @@ Server-side rules are defined with data annotations on the models (Required, Str
 - Maintenance due dates cannot be in the past.
 - A due mileage cannot be lower than the motorcycle's current mileage.
 - A service record or task must belong to an existing motorcycle that has not been deleted.
+- A selected service category must exist. The database also enforces that relationship, category name uniqueness and a nonblank category name.
 
 Client-side validation uses jQuery Validation and the unobtrusive validation scripts, so most errors appear before the form is submitted. Forms also use the anti-forgery token, and controllers accept only the expected fields from each form.
 
@@ -116,6 +120,20 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
 - No secrets are stored in the repository.
 - The default configuration needs no credentials, because it uses Windows authentication on LocalDB.
 - For other environments, set the connection string through an environment variable or user secrets instead of committing it.
+
+### Provision the first administrator
+
+1. Apply the approved Advanced migration to the intended database. The migration will seed the `User` and `Administrator` roles with stable identifiers and no account assignments.
+2. Register the intended operator normally. Verify their identity out of band and confirm the exact `AspNetUsers.Id` of that account through trusted database access.
+3. From a restricted operator shell, set `ConnectionStrings__DefaultConnection` to the verified database using secure local configuration. Run the command from the project directory.
+
+   ```powershell
+   dotnet run --no-launch-profile -- --provision-first-admin <identity-user-id>
+   ```
+
+4. Confirm the command succeeded, then sign out and sign back in to receive the new role. Clear the shell's connection-string override when finished.
+
+The command runs without starting the web server. It requires an existing User account, succeeds on repeat for the same administrator and refuses a different account after the first administrator has been assigned.
 
 ## AI assistance
 

@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
@@ -6,9 +8,12 @@ using MotoMaintenanceTracker.Models;
 
 namespace MotoMaintenanceTracker.Controllers
 {
+    [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class MaintenanceTasksController : Controller
     {
         private readonly ApplicationDbContext _context;
+
+        private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         public MaintenanceTasksController(ApplicationDbContext context)
         {
@@ -18,7 +23,7 @@ namespace MotoMaintenanceTracker.Controllers
         // Shows all tasks, except those of deleted motorcycles
         public async Task<IActionResult> Index()
         {
-            var tasks = await _context.MaintenanceTasks
+            var tasks = await _context.MaintenanceTasksFor(UserId)
                 .Include(t => t.Motorcycle)
                 .Where(t => t.Motorcycle == null || !t.Motorcycle.IsDeleted)
                 .ToListAsync();
@@ -33,7 +38,7 @@ namespace MotoMaintenanceTracker.Controllers
                 return NotFound();
             }
 
-            var task = await _context.MaintenanceTasks
+            var task = await _context.MaintenanceTasksFor(UserId)
                 .Include(t => t.Motorcycle)
                 .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -43,7 +48,7 @@ namespace MotoMaintenanceTracker.Controllers
             }
 
             // The view shows the reminder message for this task, if there is one
-            ViewData["MaintenanceReminder"] = await _context.Messages
+            ViewData["MaintenanceReminder"] = await _context.MessagesFor(UserId)
                 .FirstOrDefaultAsync(m => m.MaintenanceTaskId == task.Id);
 
             return View(task);
@@ -68,6 +73,7 @@ namespace MotoMaintenanceTracker.Controllers
                 return View(task);
             }
 
+            task.OwnerId = UserId;
             _context.MaintenanceTasks.Add(task);
             await _context.SaveChangesAsync();
 
@@ -81,7 +87,7 @@ namespace MotoMaintenanceTracker.Controllers
                 return NotFound();
             }
 
-            var task = await _context.MaintenanceTasks.FindAsync(id);
+            var task = await _context.MaintenanceTasksFor(UserId).FirstOrDefaultAsync(t => t.Id == id);
             if (task == null)
             {
                 return NotFound();
@@ -93,10 +99,16 @@ namespace MotoMaintenanceTracker.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id,
+        public async Task<IActionResult> Edit([FromRoute] int id,
             [Bind("Id,MotorcycleId,Title,Description,DueDate,DueMileage,IsCompleted")] MaintenanceTask task)
         {
             if (id != task.Id)
+            {
+                return NotFound();
+            }
+
+            var existing = await _context.MaintenanceTasksFor(UserId).FirstOrDefaultAsync(t => t.Id == id);
+            if (existing == null)
             {
                 return NotFound();
             }
@@ -109,18 +121,15 @@ namespace MotoMaintenanceTracker.Controllers
                 return View(task);
             }
 
-            var existing = await _context.MaintenanceTasks.FindAsync(id);
-            if (existing == null)
-            {
-                return NotFound();
-            }
-
             // If the due date changes, the reminders must be able to fire again
             if (existing.DueDate != task.DueDate)
             {
                 existing.SevenDayReminderSent = false;
                 existing.OneDayReminderSent = false;
                 existing.DueDateReminderSent = false;
+                _context.Entry(existing).Property(t => t.SevenDayReminderSent).IsModified = true;
+                _context.Entry(existing).Property(t => t.OneDayReminderSent).IsModified = true;
+                _context.Entry(existing).Property(t => t.DueDateReminderSent).IsModified = true;
             }
 
             // Copy only the fields the user can edit
@@ -143,7 +152,7 @@ namespace MotoMaintenanceTracker.Controllers
                 return NotFound();
             }
 
-            var task = await _context.MaintenanceTasks
+            var task = await _context.MaintenanceTasksFor(UserId)
                 .Include(t => t.Motorcycle)
                 .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -157,15 +166,17 @@ namespace MotoMaintenanceTracker.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
         {
-            var task = await _context.MaintenanceTasks.FindAsync(id);
+            var task = await _context.MaintenanceTasksFor(UserId).FirstOrDefaultAsync(t => t.Id == id);
 
-            if (task != null)
+            if (task == null)
             {
-                _context.MaintenanceTasks.Remove(task);
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
+
+            _context.MaintenanceTasks.Remove(task);
+            await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
@@ -173,7 +184,7 @@ namespace MotoMaintenanceTracker.Controllers
         // Fills the motorcycle dropdown, and the mileages the form uses
         private async Task LoadMotorcyclesAsync(int? selectedId = null)
         {
-            var motorcycles = await _context.Motorcycles
+            var motorcycles = await _context.MotorcyclesFor(UserId)
                 .Where(m => !m.IsDeleted)
                 .Select(m => new
                 {
@@ -196,7 +207,7 @@ namespace MotoMaintenanceTracker.Controllers
                     "Due date cannot be in the past.");
             }
 
-            var motorcycle = await _context.Motorcycles
+            var motorcycle = await _context.MotorcyclesFor(UserId)
                 .FirstOrDefaultAsync(m => m.Id == task.MotorcycleId && !m.IsDeleted);
 
             if (motorcycle == null)

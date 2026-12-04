@@ -10,7 +10,7 @@
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <form asp-action="Edit">
+        <form asp-action="Edit" asp-route-id="@Model?.Id" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
             
@@ -21,6 +21,14 @@
                     <option value="">-- Select a motorcycle --</option>
                 </select>
                 <span asp-validation-for="MotorcycleId" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="ServiceCategoryId" class="control-label"></label>
+                <select asp-for="ServiceCategoryId" class="form-control" asp-items="ViewBag.ServiceCategoryId">
+                    <option value="">Uncategorized</option>
+                </select>
+                <span asp-validation-for="ServiceCategoryId" class="text-danger"></span>
             </div>
 
             <div class="form-group">

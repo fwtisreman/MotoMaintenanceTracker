@@ -1,24 +1,76 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using MotoMaintenanceTracker.Data;
+using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.Services;
 
 namespace MotoMaintenanceTracker
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task<int> Main(string[] args)
         {
-            var builder = WebApplication.CreateBuilder(args);
+            const string provisionCommand = "--provision-first-admin";
+            var provisionAdmin = args.FirstOrDefault() == provisionCommand;
+            if (provisionAdmin && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]) || args[1].StartsWith('-')))
+            {
+                Console.Error.WriteLine("Usage: --provision-first-admin <identity-user-id>");
+                return 1;
+            }
 
+            var builder = WebApplication.CreateBuilder(provisionAdmin ? [] : args);
+            if (provisionAdmin && string.IsNullOrWhiteSpace(
+                Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")))
+            {
+                Console.Error.WriteLine("Set ConnectionStrings__DefaultConnection explicitly for the target database.");
+                return 1;
+            }
             builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-
-
-
+            builder.Services.AddScoped<ReminderService>();
+            builder.Services.AddScoped<AdministratorBootstrap>();
 
             // Add services to the container.
-            builder.Services.AddControllersWithViews();
+            builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+            })
+                .AddEntityFrameworkStores<ApplicationDbContext>();
 
-            var app = builder.Build();
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+            });
+            builder.Services.AddAuthorization(options =>
+            {
+                options.AddPolicy(ApplicationRoles.MemberPolicy, policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireRole(ApplicationRoles.User, ApplicationRoles.Administrator)
+                    .RequireClaim(ClaimTypes.NameIdentifier));
+            });
+            builder.Services.AddControllersWithViews(options =>
+                options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+            await using var app = builder.Build();
+            if (provisionAdmin)
+            {
+                await using var scope = app.Services.CreateAsyncScope();
+                var bootstrap = scope.ServiceProvider.GetRequiredService<AdministratorBootstrap>();
+                var result = await bootstrap.ProvisionAsync(args[1]);
+                foreach (var error in result.Errors)
+                {
+                    Console.Error.WriteLine(error.Description);
+                }
+
+                if (result.Succeeded)
+                    Console.WriteLine("The selected account has the Administrator role.");
+
+                return result.Succeeded ? 0 : 1;
+            }
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
@@ -31,6 +83,7 @@ namespace MotoMaintenanceTracker
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();
@@ -39,7 +92,8 @@ namespace MotoMaintenanceTracker
                 pattern: "{controller=Home}/{action=Index}/{id?}")
                 .WithStaticAssets();
 
-            app.Run();
+            await app.RunAsync();
+            return 0;
         }
     }
 }

@@ -31,7 +31,13 @@
             {
                 <tr>
                     <td>@(item.Motorcycle?.Model ?? "Unknown")</td>
-                    <td>@item.ServiceType</td>
+                    <td>
+                        @item.ServiceType
+                        @if (item.ServiceCategory != null)
+                        {
+                            <small class="d-block text-white-50">@item.ServiceCategory.Name</small>
+                        }
+                    </td>
                     <td>@item.ServiceDate.ToShortDateString()</td>
                     <td>@item.Mileage.ToString("N0") km</td>
                     <td>@item.Cost.ToString("F2")</td>

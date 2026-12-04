@@ -4,29 +4,31 @@
     ViewData["Title"] = "Log in";
 }
 
-<div class="page-header mt-4">
+<div class="page-header">
     <h1>Log in</h1>
 </div>
 
 <div class="row">
-    <div class="col-md-6 col-lg-5">
-        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div class="col-md-8 col-lg-6">
+        <form class="feature-form" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
-            <div class="mb-3">
+            <div class="form-group">
                 <label asp-for="Email" class="form-label"></label>
                 <input asp-for="Email" class="form-control" autocomplete="username" />
                 <span asp-validation-for="Email" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="form-group">
                 <label asp-for="Password" class="form-label"></label>
                 <input asp-for="Password" class="form-control" autocomplete="current-password" />
                 <span asp-validation-for="Password" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary">Log in</button>
-            <a asp-action="Register" class="btn btn-outline-secondary">Register</a>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Log in</button>
+                <a asp-action="Register" class="btn btn-outline-secondary">Register</a>
+            </div>
         </form>
     </div>
 </div>

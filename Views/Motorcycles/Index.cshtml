@@ -12,19 +12,19 @@
 
 <div class="page-header">
     <div>
-        <h1>My Motorcycles</h1>
-        <p style="color: #b8b8b8;">Manage your motorcycles and track their mileage.</p>
+        <h1>My motorcycles</h1>
+        <p>Manage your motorcycles and track their mileage.</p>
     </div>
 
     <a asp-action="Create" class="btn btn-primary">Add Motorcycle</a>
 </div>
 
-<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
-    <div class="col-12 col-sm-6 col-lg-4">
+<form asp-action="Index" method="get" class="filter-panel filter-panel-compact">
+    <div>
         <label for="search" class="form-label">Make or model</label>
         <input id="search" name="search" type="search" value="@search" class="form-control" />
     </div>
-    <div class="col-auto d-flex flex-wrap gap-2">
+    <div class="filter-actions">
         <button type="submit" class="btn btn-primary">Search</button>
         <a asp-action="Index" class="btn btn-outline-light">Clear filters</a>
     </div>
@@ -32,45 +32,68 @@
 
 <p class="text-white-50 mb-2">@Model.Page.TotalCount @(Model.Page.TotalCount == 1 ? "result" : "results")</p>
 
-<div class="table-responsive">
-    <table class="table table-dark table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Brand</th>
-                <th>Model</th>
-                <th>Year</th>
-                <th>Mileage (km)</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Items.Count == 0)
-            {
-                <tr><td colspan="5">No motorcycles match your search.</td></tr>
-            }
-            @foreach (var item in Model.Items)
-            {
-                <tr>
-                    <td>@item.Brand</td>
-                    <td>@item.Model</td>
-                    <td>@item.Year</td>
-                    <td>@item.Mileage.ToString("N0") km</td>
-                    <td>
-                        <div class="d-flex gap-2">
-                            <a asp-action="Edit" asp-route-id="@item.Id"
-                               class="btn btn-sm btn-outline-primary">Edit</a>
-
-                            <a asp-action="Details" asp-route-id="@item.Id"
-                               class="btn btn-sm btn-outline-info">Details</a>
-
-                            <a asp-action="Delete" asp-route-id="@item.Id"
-                               class="btn btn-sm btn-outline-danger">Delete</a>
-                        </div>
-                    </td>
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state">
+        <p>@(filters.Count > 0 ? "No motorcycles match your search." : "Your garage is empty.")</p>
+        @if (filters.Count == 0)
+        {
+            <a asp-action="Create" class="d-inline-block mt-2">Add motorcycle</a>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle workshop-table" role="table">
+            <caption class="visually-hidden">Motorcycle garage</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Brand</th>
+                    <th scope="col" role="columnheader">Model</th>
+                    <th scope="col" role="columnheader">Year</th>
+                    <th scope="col" role="columnheader">Mileage (km)</th>
+                    <th scope="col" role="columnheader">Actions</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody role="rowgroup">
+                @foreach (var item in Model.Items)
+                {
+                    <tr role="row">
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Brand</span>
+                            <div>@item.Brand</div>
+                        </td>
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Model</span>
+                            <div>@item.Model</div>
+                        </td>
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Year</span>
+                            <div>@item.Year</div>
+                        </td>
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Mileage (km)</span>
+                            <div>@item.Mileage.ToString("N0") km</div>
+                        </td>
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Actions</span>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-action="Edit" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+
+                                <a asp-action="Details" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-info">Details</a>
+
+                                <a asp-action="Delete" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-danger">Archive</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
 
 @await Html.PartialAsync("_Pagination", (Model.Page, filters))

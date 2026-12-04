@@ -2,7 +2,7 @@
 
 @if (Model.Page.TotalPages > 1)
 {
-    <nav class="d-flex flex-wrap align-items-center gap-2 my-3" aria-label="Pagination">
+    <nav class="d-flex flex-wrap align-items-center gap-2 my-3 pagination-bar" aria-label="Pagination">
         @if (Model.Page.Number > 1)
         {
             <a asp-action="Index" asp-all-route-data="Model.Filters" asp-route-page="@(Model.Page.Number - 1)"

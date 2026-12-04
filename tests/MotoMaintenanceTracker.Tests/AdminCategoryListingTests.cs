@@ -53,7 +53,7 @@ namespace MotoMaintenanceTracker.Tests
             var last = await admin.GetStringAsync(next);
             Assert.Contains("Page 2 of 2", last);
             Assert.Contains("Workshop check 11", last);
-            Assert.Matches(@"Workshop check 12</th>\s*<td>1</td>", last);
+            Assert.Matches("""Workshop check 12</div>\s*</th>\s*<td role="cell">\s*<span[^>]*>Service records</span>\s*<div>1</div>""", last);
             Assert.DoesNotContain("Delete Workshop check 12", last);
             Assert.Contains("Workshop check 12", await admin.GetStringAsync(search + "&page=999"));
             Assert.Contains("19 results", await admin.GetStringAsync(Link(first, "Clear filters")));

@@ -1,21 +1,20 @@
 @model MotoMaintenanceTracker.Models.MaintenanceTask
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Add maintenance task";
 }
 
-<h1>Create</h1>
-
-<h4>MaintenanceTask</h4>
-<hr />
+<div class="page-header">
+    <h1>Add maintenance task</h1>
+</div>
 <div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
+    <div class="col-lg-8">
+        <form class="feature-form" asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="form-group">
                 <label asp-for="MotorcycleId" class="control-label">Motorcycle</label>
-                <select asp-for="MotorcycleId" asp-items="ViewBag.MotorcycleId" class="form-control">
+                <select asp-for="MotorcycleId" asp-items="ViewBag.MotorcycleId" class="form-select">
                     <option value="">-- Select Motorcycle --</option>
                 </select>
                 <span asp-validation-for="MotorcycleId" class="text-danger"></span>
@@ -35,7 +34,7 @@
 
             <div class="form-group">
                 <label asp-for="DueDate" class="control-label"></label>
-                <<input asp-for="DueDate"
+                <input asp-for="DueDate"
                             type="date"
                             min="@DateTime.Today.ToString("yyyy-MM-dd")"
                             class="form-control" />

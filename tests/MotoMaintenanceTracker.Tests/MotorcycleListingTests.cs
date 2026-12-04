@@ -62,7 +62,7 @@ namespace MotoMaintenanceTracker.Tests
 
         private static IEnumerable<int> Models(string html)
         {
-            return Regex.Matches(html, "<td>CB-([0-9]+)</td>").Select(match => int.Parse(match.Groups[1].Value));
+            return Regex.Matches(html, "<div>CB-([0-9]+)</div>").Select(match => int.Parse(match.Groups[1].Value));
         }
 
         internal static string Link(string html, string label)

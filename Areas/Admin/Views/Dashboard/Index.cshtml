@@ -7,31 +7,31 @@
 <div class="page-header">
     <div>
         <h1>Administration</h1>
-        <p class="text-white-50">Activity across all accounts.</p>
+        <p class="text-white-50">Accounts and maintenance activity across the workshop.</p>
     </div>
     <a asp-controller="ServiceCategories" asp-action="Index" class="btn btn-primary">Manage service categories</a>
 </div>
 
 <dl class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="admin-panel h-100">
             <dt>Accounts</dt>
             <dd>@Model.Accounts</dd>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="admin-panel h-100">
             <dt>Active motorcycles</dt>
             <dd>@Model.ActiveMotorcycles</dd>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="admin-panel h-100">
             <dt>Service records</dt>
             <dd>@Model.ServiceRecords</dd>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-lg-3">
         <div class="admin-panel h-100">
             <dt>Open maintenance tasks</dt>
             <dd>@Model.OpenMaintenanceTasks</dd>

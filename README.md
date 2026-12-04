@@ -12,17 +12,19 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 - Motorcycles: create, view, edit and delete motorcycles. Deleting is a soft delete: the record stays in the database but is hidden from the application.
 - Service records: create, view, edit and delete services (type, date, mileage, cost, notes). Each record belongs to a motorcycle and can have a category.
 - Maintenance tasks: create, view, edit and delete planned tasks with an optional due date and due mileage.
-- Messages: select **Check for reminders** to generate reminders for tasks due in seven days, tomorrow or today. Messages can be dismissed or deleted.
+- Messages: select **Check for reminders** to generate reminders for tasks due in seven days, tomorrow or today. Mark reminders as read, filter by read status, dismiss them or delete them.
 - Administration opens at `/Admin` for the Administrator role. The dashboard shows application totals and links to service category management.
+- Search and pagination: find motorcycles and categories by name, filter service records and maintenance tasks, and browse matching results in pages of ten.
 - Validation: server-side and client-side validation on all forms.
-- Responsive design: Bootstrap layout with a shared navigation bar and footer.
+- Responsive design: a dark workshop theme with shared Bootstrap navigation, a keyboard skip link and narrow-screen tables with visible field labels.
+- Error pages: missing routes and records return HTTP 404. Unexpected errors in Production return HTTP 500 with a request reference.
 
 ## Technologies
 
 - C# and .NET 10
 - ASP.NET Core MVC (Razor views)
 - Entity Framework Core with SQL Server (LocalDB)
-- Bootstrap 5 and Bootstrap Icons
+- Bootstrap 5
 - jQuery Validation (client-side validation)
 - Git and GitHub
 
@@ -36,8 +38,9 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 
 ## Architecture
 
-- MVC: models describe the data, controllers handle requests, and Razor views display the result.
-- Dependency injection: `Program.cs` registers `ApplicationDbContext`, `ReminderService`, `ServiceCategoryService` and `AdministratorBootstrap`. The reminder service claims each due stage and saves its message in the same transaction.
+- MVC: controllers bind form view models and return Razor views or redirects. Scoped services enforce business rules and query EF Core through `ApplicationDbContext`.
+- Ownership: Identity assigns new accounts the `User` role. Motorcycles, tasks and messages are filtered by owner, and service records inherit ownership through their motorcycle. Legacy records without an owner stay outside rider workflows. The Admin Area requires `Administrator`.
+- Services: `MotorcycleService`, `ServiceRecordService`, `MaintenanceTaskService` and `MessageService` handle rider workflows. `ReminderService` claims each due stage and saves its message in the same transaction. `AdminDashboardService` and `ServiceCategoryService` support the Admin Area, and `AdministratorBootstrap` handles first-admin setup.
 - Layout, partial views and sections: every page uses the shared layout (Views/Shared/_Layout.cshtml). Forms add their validation scripts through a Scripts section and the _ValidationScriptsPartial partial view.
 
 ## Prerequisites
@@ -57,7 +60,7 @@ If it is already installed, skip this step.
     git clone https://github.com/fwtisreman/MotoMaintenanceTracker.git
     cd MotoMaintenanceTracker
 
-Run the following commands from the directory containing MotoMaintenanceTracker.csproj.
+Run the following commands from the directory containing `MotoMaintenanceTracker.csproj`. In Visual Studio, open that project and select the HTTPS launch profile.
 
 ### 2. Restore the packages
 
@@ -85,15 +88,17 @@ This applies the existing migrations and creates the database. In Visual Studio 
 
 ### 5. Run the application
 
-    dotnet run
+    dotnet run --launch-profile https
 
 After the Advanced migration has been applied, open the HTTPS address shown in the terminal. Register and sign in, add a motorcycle, then add service records and maintenance tasks for it.
 
-Note: Bootstrap Icons are loaded from a CDN, so an internet connection is needed to see the icons on the home page.
+### Seed data
+
+The tracked migrations seed the `User` and `Administrator` roles and five service categories: Engine and fluids, Brakes, Tyres and wheels, Drivetrain, and Electrical. To try the rider workflows, register an account and add a motorcycle, a service record and a maintenance task.
 
 ## Validation
 
-Server-side rules are defined with data annotations on the models (Required, StringLength, Range) and with extra checks in the controllers:
+Form view models use data annotations such as `Required`, `StringLength` and `Range`. Services enforce rules that depend on the current record or database state:
 
 - Service dates cannot be in the future.
 - Maintenance due dates cannot be in the past.
@@ -106,13 +111,16 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
 ## Project structure
 
     MotoMaintenanceTracker/
-    |-- Controllers/     Home, Motorcycles, ServiceRecords, MaintenanceTasks, Messages
+    |-- Controllers/     Account, Home, Motorcycles, ServiceRecords, MaintenanceTasks, Messages
     |-- Areas/Admin/     Dashboard and service category management
     |-- Data/            ApplicationDbContext
     |-- Migrations/      EF Core migrations
     |-- Models/          Entity models
+    |-- Services/        Business rules, ownership-scoped queries and paging
+    |-- ViewModels/      Form and view data
     |-- Views/           Razor views, shared layout and partial views
     |-- wwwroot/         CSS, JavaScript, images and libraries
+    |-- tests/           MVC integration tests and direct service tests
     |-- appsettings.json
     |-- Program.cs
     |-- MotoMaintenanceTracker.csproj
@@ -136,6 +144,19 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
 4. Confirm the command succeeded, then sign out and sign back in to receive the new role. Open **Admin** in the shared navigation. Clear the shell's connection-string override when finished.
 
 The command runs without starting the web server. It requires an existing User account, succeeds on repeat for the same administrator and refuses a different account after the first administrator has been assigned.
+
+## Tests and coverage
+
+Run the Release build and the SQLite-backed tests from the project directory.
+
+```powershell
+dotnet build .\MotoMaintenanceTracker.csproj -c Release
+dotnet test .\tests\MotoMaintenanceTracker.Tests\MotoMaintenanceTracker.Tests.csproj -c Release --collect 'Code Coverage;Format=Cobertura' --results-directory obj/Coverage
+```
+
+The Session 06 Release build passed with zero warnings and errors, and all 40 tests passed. Microsoft Code Coverage measured 345 of 370 executable lines (93.2%) and 131 of 140 branch outcomes (93.6%) in the application `Services/` directory. Aggregate the Cobertura entries by service source file and line number to reproduce those totals.
+
+Chrome checks covered rider and Administrator workflows at 390, 768 and 1440 pixels using an isolated SQLite test host. Runtime acceptance against the SQL Server database is pending.
 
 ## AI assistance
 

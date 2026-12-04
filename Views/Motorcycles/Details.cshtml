@@ -1,63 +1,33 @@
 @model MotoMaintenanceTracker.Models.Motorcycle
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Motorcycle details";
 }
 
-<h1>Motorcycle Details</h1>
-
-<div>
-    <h4>@Model.Brand @Model.Model</h4>
-    <hr />
-
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Brand)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Brand)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Model)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Model)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Year)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Year)
-        </dd>
-
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Mileage)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Mileage) km
-        </dd>
-    </dl>
-</div>
-
-<form asp-action="UpdateMileage" asp-route-id="@Model.Id" method="post" class="mb-4">
-    <div class="row align-items-end g-2">
-        <div class="col-sm-5 col-md-4">
-            <label asp-for="Mileage" class="form-label">Update mileage (km)</label>
-            <input asp-for="Mileage" class="form-control" min="@Model.Mileage" max="1000000" required />
-            <span asp-validation-for="Mileage" class="text-danger"></span>
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Save mileage</button>
-        </div>
+<a asp-action="Index" class="d-inline-block mb-3">My motorcycles</a>
+<div class="page-header">
+    <div>
+        <h1>@Model.Brand @Model.Model</h1>
+        <p>Model year @Model.Year</p>
     </div>
-</form>
-
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-primary">Edit</a>
-    <a asp-action="Index" class="btn btn-outline-secondary">Back to List</a>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-light">Edit motorcycle</a>
 </div>
+
+<section class="detail-panel" aria-labelledby="mileage-heading">
+    <h2 id="mileage-heading">Mileage</h2>
+    <p class="mileage-summary">@Model.Mileage.ToString("N0") km</p>
+
+    <form asp-action="UpdateMileage" asp-route-id="@Model.Id" method="post">
+        <div class="form-group">
+            <label asp-for="Mileage" class="form-label">New odometer reading (km)</label>
+            <input asp-for="Mileage" class="form-control" min="@Model.Mileage" max="1000000"
+                   aria-describedby="mileage-help mileage-error" required />
+            <small id="mileage-help" class="text-body-secondary">Enter a reading at or above the current mileage.</small>
+            <span id="mileage-error" asp-validation-for="Mileage" class="text-danger" aria-live="polite"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Save mileage</button>
+    </form>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

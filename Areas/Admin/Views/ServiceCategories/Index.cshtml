@@ -18,12 +18,12 @@
     <a asp-action="Create" class="btn btn-primary">Add category</a>
 </div>
 
-<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
-    <div class="col-12 col-sm-6 col-lg-4">
+<form asp-action="Index" method="get" class="filter-panel filter-panel-compact">
+    <div>
         <label for="search" class="form-label">Category name</label>
         <input id="search" name="search" type="search" value="@search" class="form-control" />
     </div>
-    <div class="col-auto d-flex flex-wrap gap-2">
+    <div class="filter-actions">
         <button type="submit" class="btn btn-primary">Search</button>
         <a asp-action="Index" class="btn btn-outline-light">Clear filters</a>
     </div>
@@ -32,26 +32,34 @@
 <p class="text-white-50 mb-2">@Model.Page.TotalCount @(Model.Page.TotalCount == 1 ? "result" : "results")</p>
 @if (Model.Items.Count == 0)
 {
-    <p class="admin-panel">No service categories match your search.</p>
+    <p class="empty-state">@(filters.Count > 0 ? "No service categories match your search." : "No service categories yet.")</p>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-dark align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">Category</th>
-                    <th scope="col">Service records</th>
-                    <th scope="col">Actions</th>
+        <table class="table table-dark table-hover align-middle workshop-table" role="table">
+            <caption class="visually-hidden">Service categories</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Category</th>
+                    <th scope="col" role="columnheader">Service records</th>
+                    <th scope="col" role="columnheader">Actions</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 @foreach (var category in Model.Items)
                 {
-                    <tr>
-                        <th scope="row" class="text-break">@category.Name</th>
-                        <td>@category.RecordCount</td>
-                        <td>
+                    <tr role="row">
+                        <th scope="row" class="text-break" role="rowheader">
+                            <span class="cell-label" aria-hidden="true">Category</span>
+                            <div>@category.Name</div>
+                        </th>
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Service records</span>
+                            <div>@category.RecordCount</div>
+                        </td>
+                        <td role="cell">
+                            <span class="cell-label" aria-hidden="true">Actions</span>
                             <div class="d-flex flex-wrap gap-2">
                                 <a asp-action="Edit" asp-route-id="@category.Id"
                                    class="btn btn-sm btn-outline-light" aria-label="Edit @category.Name">Edit</a>

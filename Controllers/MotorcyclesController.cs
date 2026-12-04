@@ -19,9 +19,10 @@ namespace MotoMaintenanceTracker.Controllers
             _motorcycles = motorcycles;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index([FromQuery] string? search, [FromQuery] int? page)
         {
-            return View(await _motorcycles.ListAsync(UserId));
+            ViewData["Search"] = search?.Trim();
+            return View(await _motorcycles.ListAsync(UserId, search, page));
         }
 
         public Task<IActionResult> Details(int? id)

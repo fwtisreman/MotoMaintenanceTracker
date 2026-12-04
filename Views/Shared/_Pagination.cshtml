@@ -1,0 +1,18 @@
+@model (MotoMaintenanceTracker.ViewModels.PageInfo Page, Dictionary<string, string> Filters)
+
+@if (Model.Page.TotalPages > 1)
+{
+    <nav class="d-flex flex-wrap align-items-center gap-2 my-3" aria-label="Pagination">
+        @if (Model.Page.Number > 1)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.Filters" asp-route-page="@(Model.Page.Number - 1)"
+               class="btn btn-outline-light">Previous</a>
+        }
+        <span class="text-white-50" aria-current="page">Page @Model.Page.Number of @Model.Page.TotalPages</span>
+        @if (Model.Page.Number < Model.Page.TotalPages)
+        {
+            <a asp-action="Index" asp-all-route-data="Model.Filters" asp-route-page="@(Model.Page.Number + 1)"
+               class="btn btn-outline-light">Next</a>
+        }
+    </nav>
+}

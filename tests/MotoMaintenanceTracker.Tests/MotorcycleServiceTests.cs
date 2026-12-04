@@ -14,7 +14,7 @@ namespace MotoMaintenanceTracker.Tests
             await using var context = database.NewContext();
             var service = new MotorcycleService(context);
 
-            Assert.Equal(1, Assert.Single(await service.ListAsync("alice")).Id);
+            Assert.Equal(1, Assert.Single((await service.ListAsync("alice")).Items).Id);
             Assert.Equal(MotorcycleChange.NotFound, (await service.UpdateMileageAsync("alice", 2, 9000)).Change);
             Assert.Equal(MotorcycleChange.NotFound, await service.ArchiveAsync("alice", 3));
             Assert.Equal(MotorcycleChange.InvalidMileage, (await service.UpdateMileageAsync("alice", 1, null)).Change);

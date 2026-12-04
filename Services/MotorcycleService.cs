@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Services
 {
@@ -25,9 +26,16 @@ namespace MotoMaintenanceTracker.Services
             _context = context;
         }
 
-        public Task<List<Motorcycle>> ListAsync(string userId)
+        public Task<PagedList<Motorcycle>> ListAsync(string userId, string? search = null, int? page = null)
         {
-            return ActiveMotorcycles(userId).AsNoTracking().OrderBy(m => m.Id).ToListAsync();
+            var query = ActiveMotorcycles(userId).AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLowerInvariant();
+                query = query.Where(m => (m.Brand + " " + m.Model).ToLower().Contains(term));
+            }
+
+            return PagedQuery.LoadAsync(query.OrderBy(m => m.Id), page);
         }
 
         public Task<List<MotorcycleOption>> OptionsAsync(string userId)

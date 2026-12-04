@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Areas.Admin.ViewModels;
-using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
 using MotoMaintenanceTracker.Services;
 
@@ -12,19 +10,17 @@ namespace MotoMaintenanceTracker.Areas.Admin.Controllers
     [Authorize(Roles = ApplicationRoles.Administrator)]
     public class ServiceCategoriesController : Controller
     {
-        private readonly ApplicationDbContext _context;
         private readonly ServiceCategoryService _categories;
 
-        public ServiceCategoriesController(ApplicationDbContext context, ServiceCategoryService categories)
+        public ServiceCategoriesController(ServiceCategoryService categories)
         {
-            _context = context;
             _categories = categories;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            return View(await CategoryList().OrderBy(c => c.Name).ToListAsync());
+            return View(await _categories.ListAsync());
         }
 
         [HttpGet]
@@ -39,79 +35,45 @@ namespace MotoMaintenanceTracker.Areas.Admin.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            if (!await _categories.TrySaveAsync(new ServiceCategory(), model.Name))
-            {
-                ModelState.AddModelError(nameof(model.Name), "A category with this name already exists.");
-                return View(model);
-            }
-
-            return RedirectToAction(nameof(Index));
+            return await SaveAsync(null, model, nameof(Create));
         }
 
         [HttpGet]
         public async Task<IActionResult> Edit([FromRoute] int id)
         {
-            var category = await _context.ServiceCategories.FindAsync(id);
-            if (category == null)
+            var name = await _categories.FindNameAsync(id);
+            if (name == null)
                 return NotFound();
 
-            return View(new ServiceCategoryFormViewModel { Name = category.Name });
+            return View(new ServiceCategoryFormViewModel { Name = name });
         }
 
         [HttpPost]
         public async Task<IActionResult> Edit([FromRoute] int id, ServiceCategoryFormViewModel model)
         {
-            var category = await _context.ServiceCategories.FindAsync(id);
-            if (category == null)
-                return NotFound();
-
             if (!ModelState.IsValid)
-                return View(model);
+                return await _categories.FindNameAsync(id) == null ? NotFound() : View(model);
 
-            try
-            {
-                if (!await _categories.TrySaveAsync(category, model.Name))
-                {
-                    ModelState.AddModelError(nameof(model.Name), "A category with this name already exists.");
-                    return View(model);
-                }
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return NotFound();
-            }
-
-            return RedirectToAction(nameof(Index));
+            return await SaveAsync(id, model, nameof(Edit));
         }
 
         [HttpGet]
         public async Task<IActionResult> Delete([FromRoute] int id)
         {
-            var category = await CategoryList().SingleOrDefaultAsync(c => c.Id == id);
-            if (category == null)
-                return NotFound();
-
-            return View(category);
+            var category = await _categories.FindUsageAsync(id);
+            return category == null ? NotFound() : View(category);
         }
 
         [HttpPost, ActionName(nameof(Delete))]
         public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
         {
-            var category = await _context.ServiceCategories.FindAsync(id);
-            if (category == null)
+            var change = await _categories.DeleteAsync(id);
+            if (change == CategoryChange.Saved)
+                return RedirectToAction(nameof(Index));
+            if (change == CategoryChange.NotFound)
                 return NotFound();
 
-            try
-            {
-                if (await _categories.TryDeleteAsync(category))
-                    return RedirectToAction(nameof(Index));
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return NotFound();
-            }
-
-            var model = await CategoryList().SingleOrDefaultAsync(c => c.Id == id);
+            var model = await _categories.FindUsageAsync(id);
             if (model == null)
                 return NotFound();
 
@@ -120,14 +82,19 @@ namespace MotoMaintenanceTracker.Areas.Admin.Controllers
             return View(nameof(Delete), model);
         }
 
-        private IQueryable<ServiceCategoryListItemViewModel> CategoryList()
+        private async Task<IActionResult> SaveAsync(int? id, ServiceCategoryFormViewModel model, string viewName)
         {
-            return _context.ServiceCategories.Select(c => new ServiceCategoryListItemViewModel
-            {
-                Id = c.Id,
-                Name = c.Name,
-                RecordCount = _context.ServiceRecords.Count(r => r.ServiceCategoryId == c.Id)
-            });
+            var change = await _categories.SaveAsync(id, model.Name);
+            if (change == CategoryChange.NotFound)
+                return NotFound();
+            if (change == CategoryChange.Saved)
+                return RedirectToAction(nameof(Index));
+
+            var message = change == CategoryChange.DuplicateName
+                ? "A category with this name already exists."
+                : "Enter a category name on one line using 50 characters or fewer.";
+            ModelState.AddModelError(nameof(model.Name), message);
+            return View(viewName, model);
         }
     }
 }

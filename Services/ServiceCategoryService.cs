@@ -1,9 +1,19 @@
 using Microsoft.EntityFrameworkCore;
+using MotoMaintenanceTracker.Areas.Admin.ViewModels;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
 
 namespace MotoMaintenanceTracker.Services
 {
+    public enum CategoryChange
+    {
+        Saved,
+        NotFound,
+        InvalidName,
+        DuplicateName,
+        InUse
+    }
+
     public class ServiceCategoryService
     {
         private readonly ApplicationDbContext _context;
@@ -18,50 +28,101 @@ namespace MotoMaintenanceTracker.Services
             return _context.ServiceCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
         }
 
-        public async Task<bool> TrySaveAsync(ServiceCategory category, string name)
+        public Task<List<ServiceCategoryListItemViewModel>> ListAsync()
         {
+            return CategoryUsage().OrderBy(c => c.Name).ThenBy(c => c.Id).ToListAsync();
+        }
+
+        public Task<ServiceCategoryListItemViewModel?> FindUsageAsync(int id)
+        {
+            return CategoryUsage().SingleOrDefaultAsync(c => c.Id == id);
+        }
+
+        public Task<string?> FindNameAsync(int id)
+        {
+            return _context.ServiceCategories.Where(c => c.Id == id)
+                .Select(c => c.Name)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<CategoryChange> SaveAsync(int? id, string? name)
+        {
+            var category = id.HasValue ? await _context.ServiceCategories.FindAsync(id.Value) : new ServiceCategory();
+            if (category == null)
+                return CategoryChange.NotFound;
+
+            if (string.IsNullOrWhiteSpace(name) || name.Length > ServiceCategory.NameMaxLength ||
+                name.Contains('\r') || name.Contains('\n'))
+                return CategoryChange.InvalidName;
+
             name = name.Trim();
             if (await NameExistsAsync(category.Id, name))
-                return false;
+                return CategoryChange.DuplicateName;
 
             category.Name = name;
-            if (category.Id == 0)
+            if (!id.HasValue)
                 _context.ServiceCategories.Add(category);
 
             try
             {
                 await _context.SaveChangesAsync();
-                return true;
+                return CategoryChange.Saved;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _context.Entry(category).State = EntityState.Detached;
+                return CategoryChange.NotFound;
             }
             catch (DbUpdateException)
             {
-                // The unique index also covers another administrator saving the name after the check.
-                if (await NameExistsAsync(category.Id, name))
-                    return false;
+                // The unique index covers a concurrent save that claims this name.
+                if (!await NameExistsAsync(category.Id, name))
+                    throw;
 
-                throw;
+                _context.Entry(category).State = EntityState.Detached;
+                return CategoryChange.DuplicateName;
             }
         }
 
-        public async Task<bool> TryDeleteAsync(ServiceCategory category)
+        public async Task<CategoryChange> DeleteAsync(int id)
         {
-            if (await IsReferencedAsync(category.Id))
-                return false;
+            var category = await _context.ServiceCategories.FindAsync(id);
+            if (category == null)
+                return CategoryChange.NotFound;
+
+            if (await IsReferencedAsync(id))
+                return CategoryChange.InUse;
 
             _context.ServiceCategories.Remove(category);
             try
             {
                 await _context.SaveChangesAsync();
-                return true;
+                return CategoryChange.Saved;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _context.Entry(category).State = EntityState.Detached;
+                return CategoryChange.NotFound;
             }
             catch (DbUpdateException)
             {
-                // A service record can start using the category after the check. The foreign key protects it.
-                if (await IsReferencedAsync(category.Id))
-                    return false;
+                // The foreign key covers records that start referencing the category during the delete.
+                if (!await IsReferencedAsync(id))
+                    throw;
 
-                throw;
+                _context.Entry(category).State = EntityState.Detached;
+                return CategoryChange.InUse;
             }
+        }
+
+        private IQueryable<ServiceCategoryListItemViewModel> CategoryUsage()
+        {
+            return _context.ServiceCategories.Select(c => new ServiceCategoryListItemViewModel
+            {
+                Id = c.Id,
+                Name = c.Name,
+                RecordCount = _context.ServiceRecords.Count(r => r.ServiceCategoryId == c.Id)
+            });
         }
 
         private Task<bool> NameExistsAsync(int id, string name)

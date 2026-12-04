@@ -31,7 +31,9 @@ namespace MotoMaintenanceTracker
             builder.Services.AddScoped<MotorcycleService>();
             builder.Services.AddScoped<ServiceRecordService>();
             builder.Services.AddScoped<MaintenanceTaskService>();
+            builder.Services.AddScoped<MessageService>();
             builder.Services.AddScoped<ReminderService>();
+            builder.Services.AddScoped<AdminDashboardService>();
             builder.Services.AddScoped<ServiceCategoryService>();
             builder.Services.AddScoped<AdministratorBootstrap>();
 

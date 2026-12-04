@@ -4,10 +4,12 @@ namespace MotoMaintenanceTracker.Models
 {
     public class ServiceCategory
     {
+        public const int NameMaxLength = 50;
+
         public int Id { get; set; }
 
         [Required]
-        [StringLength(50)]
+        [StringLength(NameMaxLength)]
         public string Name { get; set; } = string.Empty;
     }
 }

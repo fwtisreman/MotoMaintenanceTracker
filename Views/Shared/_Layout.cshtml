@@ -78,7 +78,7 @@
                                    asp-area="" asp-controller="Messages" asp-action="Index">
                                     Messages
                                     @{
-                                        var activeMessages = ViewContext.RouteData.Values["action"]?.ToString() == "Error"
+                                        var activeMessages = ViewData["IsErrorPage"] is true
                                             ? 0
                                             : await Db.MessagesFor(userId!).CountAsync(m => !m.IsDismissed);
                                     }

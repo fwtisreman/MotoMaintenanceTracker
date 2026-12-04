@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap gap-2">
+    <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-primary">Back to home</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a asp-area="" asp-controller="Motorcycles" asp-action="Index" class="btn btn-outline-light">Open my garage</a>
+    }
+</div>

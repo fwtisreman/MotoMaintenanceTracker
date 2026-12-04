@@ -36,6 +36,16 @@ namespace MotoMaintenanceTracker.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkAsRead([FromRoute] int id, [FromQuery] bool? read, [FromQuery] int? page)
+        {
+            if (!await _messages.MarkAsReadAsync(UserId, id))
+                return NotFound();
+
+            return RedirectToAction(nameof(Index), new { read, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Dismiss(int id, string? returnUrl)
         {
             if (!await _messages.DismissAsync(UserId, id))

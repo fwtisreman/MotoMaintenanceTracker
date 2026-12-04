@@ -26,6 +26,12 @@ namespace MotoMaintenanceTracker.Services
                 .ThenByDescending(m => m.Id), page);
         }
 
+        public async Task<bool> MarkAsReadAsync(string userId, int id)
+        {
+            return await _context.MessagesFor(userId).Where(m => m.Id == id)
+                .ExecuteUpdateAsync(m => m.SetProperty(message => message.IsRead, true)) != 0;
+        }
+
         public async Task<bool> DismissAsync(string userId, int id)
         {
             return await _context.MessagesFor(userId).Where(m => m.Id == id)

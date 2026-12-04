@@ -72,7 +72,15 @@ else
                     </div>
                 </div>
 
-                <div class="d-flex gap-2 mt-3">
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    @if (!message.IsRead)
+                    {
+                        <form asp-action="MarkAsRead" asp-route-id="@message.Id" asp-route-read="@(filters.GetValueOrDefault("read"))"
+                              asp-route-page="@(Model.Page.Number > 1 ? Model.Page.Number : (int?)null)" method="post">
+                            <button type="submit" class="btn btn-outline-light btn-sm">Mark as read</button>
+                        </form>
+                    }
+
                     <form asp-action="Dismiss" method="post">
                         <input type="hidden" name="id" value="@message.Id" />
 

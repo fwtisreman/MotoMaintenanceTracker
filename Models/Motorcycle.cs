@@ -6,6 +6,8 @@ namespace MotoMaintenanceTracker.Models
     {
         public int Id { get; set; }
 
+        public string? OwnerId { get; set; }
+
         [Required]
         [StringLength(50)]
         public string Brand { get; set; } = string.Empty;

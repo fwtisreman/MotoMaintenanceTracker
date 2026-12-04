@@ -6,6 +6,8 @@ namespace MotoMaintenanceTracker.Models
     {
         public int Id { get; set; }
 
+        public string? OwnerId { get; set; }
+
         public int? MotorcycleId { get; set; }
 
         public Motorcycle? Motorcycle { get; set; }

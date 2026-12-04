@@ -1,7 +1,13 @@
-﻿@inject MotoMaintenanceTracker.Data.ApplicationDbContext Db
+﻿@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using MotoMaintenanceTracker.Models
+@inject MotoMaintenanceTracker.Data.ApplicationDbContext Db
 
 @{
     var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isMember = userId != null &&
+        (User.IsInRole(ApplicationRoles.User) || User.IsInRole(ApplicationRoles.Administrator));
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -46,42 +52,61 @@
                                 Home
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(current == "Motorcycles" ? "active" : "")"
-                               asp-controller="Motorcycles" asp-action="Index">
-                                Motorcycles
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(current == "ServiceRecords" ? "active" : "")"
-                               asp-controller="ServiceRecords" asp-action="Index">
-                                Service Records
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(current == "MaintenanceTasks" ? "active" : "")"
-                               asp-controller="MaintenanceTasks" asp-action="Index">
-                                Maintenance
-                            </a>
-                        </li>
-                       
-                        <li class="nav-item">
-                            <a class="nav-link @(current == "Messages" ? "active" : "")"
-                               asp-controller="Messages" asp-action="Index">
-                                Messages
-                                @{
-                                    var activeMessages = Db.Messages.Count(m => !m.IsDismissed);
-                                }
-                                @if (activeMessages > 0)
-                                {
-                                    <span class="badge rounded-pill bg-warning text-dark ms-1">
-                                        @activeMessages
-                                    </span>
-                                }
-                            </a>
-                        </li>
-
-
+                        @if (isMember)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(current == "Motorcycles" ? "active" : "")"
+                                   asp-controller="Motorcycles" asp-action="Index">
+                                    Motorcycles
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(current == "ServiceRecords" ? "active" : "")"
+                                   asp-controller="ServiceRecords" asp-action="Index">
+                                    Service Records
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(current == "MaintenanceTasks" ? "active" : "")"
+                                   asp-controller="MaintenanceTasks" asp-action="Index">
+                                    Maintenance
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(current == "Messages" ? "active" : "")"
+                                   asp-controller="Messages" asp-action="Index">
+                                    Messages
+                                    @{
+                                        var activeMessages = ViewContext.RouteData.Values["action"]?.ToString() == "Error"
+                                            ? 0
+                                            : await Db.MessagesFor(userId!).CountAsync(m => !m.IsDismissed);
+                                    }
+                                    @if (activeMessages > 0)
+                                    {
+                                        <span class="badge rounded-pill bg-warning text-dark ms-1">
+                                            @activeMessages
+                                        </span>
+                                    }
+                                </a>
+                            </li>
+                        }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="nav-link">Log out</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Register">Register</a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>

@@ -4,7 +4,7 @@
 
 Motorcycle Maintenance Tracker is an ASP.NET Core MVC web application for motorcycle owners. It lets users register their motorcycles, record completed services, plan upcoming maintenance tasks and receive reminders when a task is about to be due.
 
-The project was created for the SoftUni ASP.NET Fundamentals course.
+The project began in the SoftUni ASP.NET Fundamentals course and is being extended for ASP.NET Advanced.
 
 ## Features
 
@@ -35,7 +35,7 @@ The project was created for the SoftUni ASP.NET Fundamentals course.
 ## Architecture
 
 - MVC: models describe the data, controllers handle requests, and Razor views display the result.
-- Dependency injection: ApplicationDbContext is registered in Program.cs and injected into each controller through its constructor.
+- Dependency injection: `Program.cs` registers `ApplicationDbContext` and ASP.NET Core Identity.
 - Layout, partial views and sections: every page uses the shared layout (Views/Shared/_Layout.cshtml). Forms add their validation scripts through a Scripts section and the _ValidationScriptsPartial partial view.
 
 ## Prerequisites
@@ -75,6 +75,8 @@ If you use a different SQL Server instance, change the Server part of the connec
 
 ### 4. Create the database
 
+The tracked migrations currently end at the Fundamentals schema. The Advanced model requires an migration for Identity and ownership before it can run against SQL Server. Run the following command after the Advanced migration is available and the target database has been approved.
+
     dotnet ef database update
 
 This applies the existing migrations and creates the database. In Visual Studio you can run Update-Database in the Package Manager Console instead.
@@ -83,7 +85,7 @@ This applies the existing migrations and creates the database. In Visual Studio 
 
     dotnet run
 
-Open the HTTPS address shown in the terminal. The database starts empty, so add a motorcycle first, then add service records and maintenance tasks for it.
+After the Advanced migration has been applied, open the HTTPS address shown in the terminal. Register and sign in, add a motorcycle, then add service records and maintenance tasks for it.
 
 Note: Bootstrap Icons are loaded from a CDN, so an internet connection is needed to see the icons on the home page.
 

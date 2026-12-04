@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using MotoMaintenanceTracker.Data;
+using MotoMaintenanceTracker.Models;
 
 namespace MotoMaintenanceTracker
 {
@@ -16,7 +20,28 @@ namespace MotoMaintenanceTracker
 
 
             // Add services to the container.
-            builder.Services.AddControllersWithViews();
+            builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+            })
+                .AddEntityFrameworkStores<ApplicationDbContext>();
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+            });
+            builder.Services.AddAuthorization(options =>
+            {
+                options.AddPolicy(ApplicationRoles.MemberPolicy, policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireRole(ApplicationRoles.User, ApplicationRoles.Administrator)
+                    .RequireClaim(ClaimTypes.NameIdentifier));
+            });
+            builder.Services.AddControllersWithViews(options =>
+                options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
             var app = builder.Build();
 
@@ -31,6 +56,7 @@ namespace MotoMaintenanceTracker
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();

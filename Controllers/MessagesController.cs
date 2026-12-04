@@ -1,14 +1,19 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
 
 namespace MotoMaintenanceTracker.Controllers
 {
+    [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class MessagesController : Controller
     {
         private readonly ApplicationDbContext _context;
+
+        private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         public MessagesController(ApplicationDbContext context)
         {
@@ -20,7 +25,7 @@ namespace MotoMaintenanceTracker.Controllers
         {
             await GenerateMaintenanceReminders();
 
-            var messages = await _context.Messages
+            var messages = await _context.MessagesFor(UserId)
                 .OrderBy(m => m.IsDismissed)
                 .ThenByDescending(m => m.CreatedAt)
                 .ToListAsync();
@@ -35,7 +40,7 @@ namespace MotoMaintenanceTracker.Controllers
         {
             var today = DateTime.Today;
 
-            var tasks = await _context.MaintenanceTasks
+            var tasks = await _context.MaintenanceTasksFor(UserId)
                 .Include(t => t.Motorcycle)
                 .Where(t =>
                     !t.IsCompleted &&
@@ -84,6 +89,7 @@ namespace MotoMaintenanceTracker.Controllers
 
                 _context.Messages.Add(new Message
                 {
+                    OwnerId = UserId,
                     Title = title!,
                     Content = $"{task.Title} for {motorcycleName} is due on {dueDate:dd MMM yyyy}.",
                     Type = type!,
@@ -112,7 +118,7 @@ namespace MotoMaintenanceTracker.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Dismiss(int id, string? returnUrl)
         {
-            var message = await _context.Messages.FindAsync(id);
+            var message = await _context.MessagesFor(UserId).FirstOrDefaultAsync(m => m.Id == id);
 
             if (message == null)
                 return NotFound();
@@ -132,7 +138,7 @@ namespace MotoMaintenanceTracker.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
-            var message = await _context.Messages.FindAsync(id);
+            var message = await _context.MessagesFor(UserId).FirstOrDefaultAsync(m => m.Id == id);
 
             if (message == null)
                 return NotFound();
@@ -148,7 +154,7 @@ namespace MotoMaintenanceTracker.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteAll()
         {
-            var messages = await _context.Messages.ToListAsync();
+            var messages = await _context.MessagesFor(UserId).ToListAsync();
 
             _context.Messages.RemoveRange(messages);
 

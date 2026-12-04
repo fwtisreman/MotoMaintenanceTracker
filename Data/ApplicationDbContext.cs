@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Models;
 
 
@@ -6,7 +8,7 @@ using MotoMaintenanceTracker.Models;
 
 namespace MotoMaintenanceTracker.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         { }
@@ -17,9 +19,56 @@ namespace MotoMaintenanceTracker.Data
 
 
         public DbSet<Message> Messages { get; set; }
+        public IQueryable<Motorcycle> MotorcyclesFor(string userId)
+        {
+            return Motorcycles.Where(m => m.OwnerId == userId);
+        }
+
+        public IQueryable<ServiceRecord> ServiceRecordsFor(string userId)
+        {
+            return ServiceRecords.Where(s => s.Motorcycle!.OwnerId == userId);
+        }
+
+        public IQueryable<MaintenanceTask> MaintenanceTasksFor(string userId)
+        {
+            return MaintenanceTasks.Where(t => t.OwnerId == userId &&
+                (t.MotorcycleId == null || t.Motorcycle!.OwnerId == userId));
+        }
+
+        public IQueryable<Message> MessagesFor(string userId)
+        {
+            return Messages.Where(m => m.OwnerId == userId);
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<IdentityRole>().HasData(
+                new IdentityRole
+                {
+                    Id = "29a294f8-5140-4dcc-ae3d-caf84fe7e85d",
+                    Name = ApplicationRoles.User,
+                    NormalizedName = "USER",
+                    ConcurrencyStamp = "c7fcfff8-e847-4d18-80ba-82f6c2ee16f7"
+                },
+                new IdentityRole
+                {
+                    Id = "833df212-2086-4198-b2c5-7db11e66a8a4",
+                    Name = ApplicationRoles.Administrator,
+                    NormalizedName = "ADMINISTRATOR",
+                    ConcurrencyStamp = "c3393668-1de3-48ca-831b-96e4426fdb80"
+                });
+
+            modelBuilder.Entity<Motorcycle>().HasOne<IdentityUser>().WithMany()
+                .HasForeignKey(m => m.OwnerId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<MaintenanceTask>().HasOne<IdentityUser>().WithMany()
+                .HasForeignKey(t => t.OwnerId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Message>().HasOne<IdentityUser>().WithMany()
+                .HasForeignKey(m => m.OwnerId).OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<Motorcycle>().Property(m => m.Mileage).IsConcurrencyToken();
+            modelBuilder.Entity<Motorcycle>().Property(m => m.IsDeleted).IsConcurrencyToken();
 
             modelBuilder.Entity<ServiceRecord>()
                 .Property(s => s.Cost)

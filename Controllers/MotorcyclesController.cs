@@ -1,49 +1,32 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
-using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.Services;
 
 namespace MotoMaintenanceTracker.Controllers
 {
     [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class MotorcyclesController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly MotorcycleService _motorcycles;
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        public MotorcyclesController(ApplicationDbContext context)
+        public MotorcyclesController(MotorcycleService motorcycles)
         {
-            _context = context;
+            _motorcycles = motorcycles;
         }
 
-        // Shows all motorcycles that are not deleted
         public async Task<IActionResult> Index()
         {
-            var motorcycles = await _context.MotorcyclesFor(UserId)
-                .Where(m => !m.IsDeleted)
-                .ToListAsync();
-
-            return View(motorcycles);
+            return View(await _motorcycles.ListAsync(UserId));
         }
 
-        public async Task<IActionResult> Details(int? id)
+        public Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var motorcycle = await GetActiveMotorcycle(id.Value);
-            if (motorcycle == null)
-            {
-                return NotFound();
-            }
-
-            return View(motorcycle);
+            return ShowMotorcycleAsync(id, nameof(Details));
         }
 
         public IActionResult Create()
@@ -56,31 +39,15 @@ namespace MotoMaintenanceTracker.Controllers
         public async Task<IActionResult> Create([Bind("Brand,Model,Year,Mileage")] Motorcycle motorcycle)
         {
             if (!ModelState.IsValid)
-            {
                 return View(motorcycle);
-            }
 
-            motorcycle.OwnerId = UserId;
-            _context.Motorcycles.Add(motorcycle);
-            await _context.SaveChangesAsync();
-
+            await _motorcycles.CreateAsync(UserId, motorcycle);
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Edit(int? id)
+        public Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var motorcycle = await GetActiveMotorcycle(id.Value);
-            if (motorcycle == null)
-            {
-                return NotFound();
-            }
-
-            return View(motorcycle);
+            return ShowMotorcycleAsync(id, nameof(Edit));
         }
 
         [HttpPost]
@@ -88,40 +55,17 @@ namespace MotoMaintenanceTracker.Controllers
         public async Task<IActionResult> Edit([FromRoute] int id, [Bind("Id,Brand,Model,Year,Mileage")] Motorcycle motorcycle)
         {
             if (id != motorcycle.Id)
-            {
                 return NotFound();
-            }
 
-            var existing = await GetActiveMotorcycle(id);
-            if (existing == null)
-            {
+            var change = await _motorcycles.EditAsync(UserId, id, motorcycle, !ModelState.IsValid);
+            if (change == MotorcycleChange.NotFound)
                 return NotFound();
-            }
+            if (change == MotorcycleChange.Conflict)
+                return MotorcycleConflict();
 
-            if (motorcycle.Mileage < existing.Mileage)
-            {
-                ModelState.AddModelError(nameof(motorcycle.Mileage), "Mileage cannot decrease.");
-            }
-
+            AddMileageError(change, nameof(motorcycle.Mileage));
             if (!ModelState.IsValid)
-            {
                 return View(motorcycle);
-            }
-
-            // Copy only the fields the user can change
-            existing.Brand = motorcycle.Brand;
-            existing.Model = motorcycle.Model;
-            existing.Year = motorcycle.Year;
-            existing.Mileage = motorcycle.Mileage;
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Conflict("The motorcycle changed while you were editing it. Reload the page and try again.");
-            }
 
             return RedirectToAction(nameof(Index));
         }
@@ -130,81 +74,58 @@ namespace MotoMaintenanceTracker.Controllers
         public async Task<IActionResult> UpdateMileage([FromRoute] int id,
             [FromForm, Required, Range(0, 1000000)] int? mileage)
         {
-            var motorcycle = await GetActiveMotorcycle(id);
-            if (motorcycle == null)
-            {
+            var (change, motorcycle) = await _motorcycles.UpdateMileageAsync(UserId, id, mileage, !ModelState.IsValid);
+            if (change == MotorcycleChange.NotFound)
                 return NotFound();
-            }
+            if (change == MotorcycleChange.Conflict)
+                return MotorcycleConflict();
 
-            if (mileage < motorcycle.Mileage)
-            {
-                ModelState.AddModelError(nameof(mileage), "Mileage cannot decrease.");
-            }
-
-            if (!ModelState.IsValid || mileage == null)
+            AddMileageError(change, nameof(mileage));
+            if (!ModelState.IsValid)
             {
                 Response.StatusCode = StatusCodes.Status400BadRequest;
                 return View(nameof(Details), motorcycle);
             }
 
-            motorcycle.Mileage = mileage.Value;
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Conflict("The motorcycle changed while you were editing it. Reload the page and try again.");
-            }
-
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        public async Task<IActionResult> Delete(int? id)
+        public Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var motorcycle = await GetActiveMotorcycle(id.Value);
-            if (motorcycle == null)
-            {
-                return NotFound();
-            }
-
-            return View(motorcycle);
+            return ShowMotorcycleAsync(id, nameof(Delete));
         }
 
-        // Soft delete: the row stays in the database but is hidden
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
         {
-            var motorcycle = await GetActiveMotorcycle(id);
-            if (motorcycle == null)
-            {
+            var change = await _motorcycles.ArchiveAsync(UserId, id);
+            if (change == MotorcycleChange.NotFound)
                 return NotFound();
-            }
-
-            motorcycle.IsDeleted = true;
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return Conflict("The motorcycle changed while you were editing it. Reload the page and try again.");
-            }
+            if (change == MotorcycleChange.Conflict)
+                return MotorcycleConflict();
 
             return RedirectToAction(nameof(Index));
         }
 
-        // Finds a motorcycle by id, but only if it is not deleted
-        private async Task<Motorcycle?> GetActiveMotorcycle(int id)
+        private async Task<IActionResult> ShowMotorcycleAsync(int? id, string viewName)
         {
-            return await _context.MotorcyclesFor(UserId)
-                .FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted);
+            var motorcycle = id.HasValue ? await _motorcycles.FindAsync(UserId, id.Value) : null;
+            return motorcycle == null ? NotFound() : View(viewName, motorcycle);
+        }
+
+        private void AddMileageError(MotorcycleChange change, string field)
+        {
+            if (change == MotorcycleChange.DecreasedMileage)
+                ModelState.AddModelError(field, "Mileage cannot decrease.");
+            else if (change == MotorcycleChange.InvalidMileage && ModelState.GetFieldValidationState(field) !=
+                Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid)
+                ModelState.AddModelError(field, "Enter a mileage between 0 and 1,000,000 km.");
+        }
+
+        private IActionResult MotorcycleConflict()
+        {
+            return Conflict("The motorcycle changed while you were editing it. Reload the page and try again.");
         }
     }
 }

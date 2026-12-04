@@ -20,9 +20,10 @@ namespace MotoMaintenanceTracker.Controllers
             _reminders = reminders;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index([FromQuery] bool? read, [FromQuery] int? page)
         {
-            return View(await _messages.ListAsync(UserId));
+            ViewData["Read"] = read;
+            return View(await _messages.ListAsync(UserId, read, page));
         }
 
         [HttpPost]

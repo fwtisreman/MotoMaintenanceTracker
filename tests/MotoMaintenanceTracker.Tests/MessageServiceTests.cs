@@ -22,15 +22,15 @@ namespace MotoMaintenanceTracker.Tests
             Assert.False(await service.DismissAsync("alice", other.Id));
             Assert.False(await service.DeleteAsync("alice", other.Id));
             Assert.True(await service.DismissAsync("alice", own.Id));
-            Assert.True(Assert.Single(await service.ListAsync("alice")).IsDismissed);
+            Assert.True(Assert.Single((await service.ListAsync("alice")).Items).IsDismissed);
             Assert.True(await service.DeleteAsync("alice", own.Id));
             Assert.False(await service.DeleteAsync("alice", own.Id));
 
             context.Messages.Add(new Message { OwnerId = "alice", Title = "New message", Content = "New message" });
             await context.SaveChangesAsync();
             await service.DeleteAllAsync("alice");
-            Assert.Empty(await service.ListAsync("alice"));
-            Assert.False(Assert.Single(await service.ListAsync("bob")).IsDismissed);
+            Assert.Empty((await service.ListAsync("alice")).Items);
+            Assert.False(Assert.Single((await service.ListAsync("bob")).Items).IsDismissed);
             Assert.True(await context.Messages.AsNoTracking().AnyAsync(m => m.Id == legacy.Id && m.OwnerId == null));
         }
     }

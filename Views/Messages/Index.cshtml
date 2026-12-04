@@ -1,7 +1,11 @@
-@model IEnumerable<MotoMaintenanceTracker.Models.Message>
+@model MotoMaintenanceTracker.ViewModels.PagedList<Message>
 
 @{
     ViewData["Title"] = "Messages";
+    var read = ViewData["Read"] as bool?;
+    var filters = new Dictionary<string, string>();
+    if (read.HasValue)
+        filters["read"] = read.Value ? "true" : "false";
 }
 
 <div class="page-header">
@@ -9,11 +13,24 @@
         <h1>Messages</h1>
         <p style="color: #b8b8b8;">Notifications and maintenance reminders.</p>
     </div>
-
-    <span class="badge bg-warning text-dark">
-        @Model.Count() active
-    </span>
 </div>
+
+<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <label for="read" class="form-label">Read status</label>
+        <select id="read" name="read" class="form-select">
+            <option value="">All messages</option>
+            <option value="false" selected="@(read == false)">Unread</option>
+            <option value="true" selected="@(read == true)">Read</option>
+        </select>
+    </div>
+    <div class="col-auto d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Apply filters</button>
+        <a asp-action="Index" class="btn btn-outline-light">Clear filters</a>
+    </div>
+</form>
+
+<p class="text-white-50 mb-2">@Model.Page.TotalCount @(Model.Page.TotalCount == 1 ? "result" : "results")</p>
 
 <form asp-action="RefreshReminders" method="post" class="mb-3">
     <button type="submit" class="btn btn-warning">Check for reminders</button>
@@ -27,16 +44,15 @@
     </button>
 </form>
 
-@if (!Model.Any())
+@if (Model.Items.Count == 0)
 {
     <div class="alert alert-dark">
-        <h5>No new messages</h5>
-        <p style="color: #b8b8b8;">Maintenance reminders and important notifications will appear here.</p>
+        No messages match your filters.
     </div>
 }
 else
 {
-    @foreach (var message in Model)
+    @foreach (var message in Model.Items)
     {
         <div class="card message-card mb-3 @(message.IsDismissed ? "border-secondary" : "")">
             <div class="card-body">
@@ -45,6 +61,7 @@ else
                         <span class="badge bg-warning text-dark mb-2">
                             @message.Type
                         </span>
+                        <span class="badge bg-secondary mb-2">@(message.IsRead ? "Read" : "Unread")</span>
 
                         <h5 class="card-title">@message.Title</h5>
                         <p class="card-text">@message.Content</p>
@@ -83,3 +100,5 @@ else
         </div>
     }
 }
+
+@await Html.PartialAsync("_Pagination", (Model.Page, filters))

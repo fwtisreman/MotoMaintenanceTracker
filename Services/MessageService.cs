@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Data;
 using MotoMaintenanceTracker.Models;
+using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Services
 {
@@ -13,13 +14,16 @@ namespace MotoMaintenanceTracker.Services
             _context = context;
         }
 
-        public Task<List<Message>> ListAsync(string userId)
+        public Task<PagedList<Message>> ListAsync(string userId, bool? read = null, int? page = null)
         {
-            return _context.MessagesFor(userId).AsNoTracking()
+            var query = _context.MessagesFor(userId).AsNoTracking();
+            if (read.HasValue)
+                query = query.Where(m => m.IsRead == read.Value);
+
+            return PagedQuery.LoadAsync(query
                 .OrderBy(m => m.IsDismissed)
                 .ThenByDescending(m => m.CreatedAt)
-                .ThenByDescending(m => m.Id)
-                .ToListAsync();
+                .ThenByDescending(m => m.Id), page);
         }
 
         public async Task<bool> DismissAsync(string userId, int id)

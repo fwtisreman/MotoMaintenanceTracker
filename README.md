@@ -36,7 +36,7 @@ The project began in the SoftUni ASP.NET Fundamentals course and is being extend
 ## Architecture
 
 - MVC: models describe the data, controllers handle requests, and Razor views display the result.
-- Dependency injection: `Program.cs` registers `ApplicationDbContext` and `ReminderService`. The reminder service claims each due stage and saves its message in the same transaction.
+- Dependency injection: `Program.cs` registers `ApplicationDbContext`, `ReminderService` and `AdministratorBootstrap`. The reminder service claims each due stage and saves its message in the same transaction.
 - Layout, partial views and sections: every page uses the shared layout (Views/Shared/_Layout.cshtml). Forms add their validation scripts through a Scripts section and the _ValidationScriptsPartial partial view.
 
 ## Prerequisites
@@ -120,6 +120,20 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
 - No secrets are stored in the repository.
 - The default configuration needs no credentials, because it uses Windows authentication on LocalDB.
 - For other environments, set the connection string through an environment variable or user secrets instead of committing it.
+
+### Provision the first administrator
+
+1. Apply the approved Advanced migration to the intended database. The migration will seed the `User` and `Administrator` roles with stable identifiers and no account assignments.
+2. Register the intended operator normally. Verify their identity out of band and confirm the exact `AspNetUsers.Id` of that account through trusted database access.
+3. From a restricted operator shell, set `ConnectionStrings__DefaultConnection` to the verified database using secure local configuration. Run the command from the project directory.
+
+   ```powershell
+   dotnet run --no-launch-profile -- --provision-first-admin <identity-user-id>
+   ```
+
+4. Confirm the command succeeded, then sign out and sign back in to receive the new role. Clear the shell's connection-string override when finished.
+
+The command runs without starting the web server. It requires an existing User account, succeeds on repeat for the same administrator and refuses a different account after the first administrator has been assigned.
 
 ## AI assistance
 

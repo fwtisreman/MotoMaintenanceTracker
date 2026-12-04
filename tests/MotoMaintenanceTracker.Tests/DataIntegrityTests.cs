@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MotoMaintenanceTracker.Data;
@@ -115,6 +116,32 @@ namespace MotoMaintenanceTracker.Tests
                 string.Join('\n', script.Split('\n').Where(line => line.Contains("OwnerId"))));
             Assert.Contains("Engine and fluids", script);
             Assert.Contains("ADMINISTRATOR", script);
+        }
+
+        [Fact]
+        public async Task Bootstrap_only_provisions_the_explicit_first_registered_user()
+        {
+            using var app = new TestApp();
+            using var first = app.NewClient();
+            using var second = app.NewClient();
+            await Register(first, "first@example.com");
+            await Register(second, "second@example.com");
+
+            using var scope = app.Services.CreateScope();
+            var bootstrap = scope.ServiceProvider.GetRequiredService<AdministratorBootstrap>();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            var unregistered = new IdentityUser { UserName = "no-role@example.com", Email = "no-role@example.com" };
+            Assert.True((await users.CreateAsync(unregistered)).Succeeded);
+            Assert.False((await bootstrap.ProvisionAsync("missing")).Succeeded);
+            Assert.False((await bootstrap.ProvisionAsync(unregistered.Id)).Succeeded);
+            Assert.Empty(await users.GetUsersInRoleAsync(ApplicationRoles.Administrator));
+
+            var firstUser = (await users.FindByEmailAsync("first@example.com"))!;
+            var secondUser = (await users.FindByEmailAsync("second@example.com"))!;
+            Assert.True((await bootstrap.ProvisionAsync(firstUser.Id)).Succeeded);
+            Assert.True((await bootstrap.ProvisionAsync(firstUser.Id)).Succeeded);
+            Assert.False((await bootstrap.ProvisionAsync(secondUser.Id)).Succeeded);
+            Assert.Equal(firstUser.Id, (await users.GetUsersInRoleAsync(ApplicationRoles.Administrator)).Single().Id);
         }
 
         [Fact]

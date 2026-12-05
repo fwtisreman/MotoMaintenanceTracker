@@ -13,6 +13,42 @@ namespace MotoMaintenanceTracker.Tests
 {
     public class DataIntegrityTests
     {
+        [Theory]
+        [InlineData(false, "0", "Enter the service date.")]
+        [InlineData(true, "-0.01", "between 0 and 100000")]
+        [InlineData(true, "100000.01", "between 0 and 100000")]
+        public async Task Service_form_rejects_missing_dates_and_out_of_range_costs(
+            bool includeDate, string cost, string error)
+        {
+            using var app = new TestApp();
+            using var client = app.NewClient();
+            await Register(client, "service@example.com");
+
+            using var scope = app.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var owner = await context.Users.SingleAsync();
+            var motorcycle = new Motorcycle { OwnerId = owner.Id, Brand = "Honda", Model = "CB500", Year = 2024 };
+            context.Motorcycles.Add(motorcycle);
+            await context.SaveChangesAsync();
+
+            const string path = "/ServiceRecords/Create";
+            var token = await GetToken(client, path);
+            var amount = decimal.Parse(cost, CultureInfo.InvariantCulture).ToString(CultureInfo.CurrentCulture);
+            var fields = new List<(string, string)>
+            {
+                ("MotorcycleId", motorcycle.Id.ToString()), ("ServiceType", "Oil change"),
+                ("Mileage", "0"), ("Cost", amount)
+            };
+            if (includeDate)
+                fields.Add(("ServiceDate", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+
+            var response = await Post(client, path, token, fields.ToArray());
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains(error, await response.Content.ReadAsStringAsync());
+            Assert.False(await context.ServiceRecords.AnyAsync());
+        }
+
         [Fact]
         public async Task Service_forms_validate_categories_and_keep_existing_service_type()
         {

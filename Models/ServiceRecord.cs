@@ -19,6 +19,7 @@ namespace MotoMaintenanceTracker.Models
         [Display(Name = "Service type")]
         public string ServiceType { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Enter the service date.")]
         [DataType(DataType.Date)]
         [Display(Name = "Service date")]
         public DateTime ServiceDate { get; set; }
@@ -27,7 +28,7 @@ namespace MotoMaintenanceTracker.Models
         [Display(Name = "Mileage (km)")]
         public int Mileage { get; set; }
 
-        [Range(0, 100000)]
+        [Range(typeof(decimal), "0", "100000")]
         public decimal Cost { get; set; }
 
         [StringLength(500)]

@@ -97,7 +97,9 @@ namespace MotoMaintenanceTracker.Services
         private async Task<List<ServiceFormError>> ValidateAsync(string userId, ServiceRecord record)
         {
             var errors = new List<ServiceFormError>();
-            if (record.ServiceDate.Date > DateTime.Today)
+            if (record.ServiceDate == default)
+                errors.Add(new(nameof(record.ServiceDate), "Enter the service date."));
+            else if (record.ServiceDate.Date > DateTime.Today)
                 errors.Add(new(nameof(record.ServiceDate), "Service date cannot be in the future."));
 
             if (!await _context.MotorcyclesFor(userId).AnyAsync(m => m.Id == record.MotorcycleId && !m.IsDeleted))

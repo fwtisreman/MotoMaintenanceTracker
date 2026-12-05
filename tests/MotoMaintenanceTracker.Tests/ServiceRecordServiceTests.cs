@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MotoMaintenanceTracker.Models;
 using MotoMaintenanceTracker.Services;
@@ -7,6 +9,20 @@ namespace MotoMaintenanceTracker.Tests
 {
     public class ServiceRecordServiceTests
     {
+        [Theory]
+        [InlineData("-0.01", false)]
+        [InlineData("0", true)]
+        [InlineData("99999.99", true)]
+        [InlineData("100000", true)]
+        [InlineData("100000.01", false)]
+        public void ServiceCostUsesExactDecimalBounds(string amount, bool expected)
+        {
+            var record = new ServiceRecord { Cost = decimal.Parse(amount, CultureInfo.InvariantCulture) };
+            var validation = new ValidationContext(record) { MemberName = nameof(ServiceRecord.Cost) };
+
+            Assert.Equal(expected, Validator.TryValidateProperty(record.Cost, validation, null));
+        }
+
         [Fact]
         public async Task SaveValidatesTheMotorcycleDateAndOptionalCategory()
         {

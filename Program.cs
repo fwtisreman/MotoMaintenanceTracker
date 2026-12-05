@@ -27,7 +27,14 @@ namespace MotoMaintenanceTracker
                 Console.Error.WriteLine("Set ConnectionStrings__DefaultConnection explicitly for the target database.");
                 return 1;
             }
-            builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+            {
+                var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+                if (string.IsNullOrWhiteSpace(connectionString))
+                    throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for the intended database.");
+
+                options.UseSqlServer(connectionString);
+            });
             builder.Services.AddScoped<MotorcycleService>();
             builder.Services.AddScoped<ServiceRecordService>();
             builder.Services.AddScoped<MaintenanceTaskService>();

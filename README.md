@@ -66,17 +66,13 @@ Run the following commands from the directory containing `MotoMaintenanceTracker
 
     dotnet restore
 
-### 3. Check the connection string
+### 3. Configure the database connection
 
-The connection string is in appsettings.json, in the section ConnectionStrings, under the name DefaultConnection:
+Set the connection for the Advanced LocalDB database in the PowerShell session that will run the app or EF Core:
 
-    Server=(localdb)\MSSQLLocalDB;Database=MotoMaintenanceTrackerDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
+    $env:ConnectionStrings__DefaultConnection = "Server=(localdb)\MSSQLLocalDB;Database=MotoMaintenanceTracker_Advanced;Trusted_Connection=True;TrustServerCertificate=True"
 
-It uses Windows authentication on LocalDB, so no username, password or environment variable is needed.
-
-If you use a different SQL Server instance, change the Server part of the connection string, or override the setting with an environment variable (PowerShell):
-
-    $env:ConnectionStrings__DefaultConnection = "Server=YOUR_SERVER;Database=MotoMaintenanceTrackerDb;Trusted_Connection=True;TrustServerCertificate=True"
+LocalDB uses Windows authentication. For Visual Studio, use **Manage User Secrets** on the project and set `ConnectionStrings:DefaultConnection` for the HTTPS Development profile.
 
 ### 4. Create the database
 
@@ -128,8 +124,7 @@ Client-side validation uses jQuery Validation and the unobtrusive validation scr
 ## Configuration and security
 
 - No secrets are stored in the repository.
-- The default configuration needs no credentials, because it uses Windows authentication on LocalDB.
-- For other environments, set the connection string through an environment variable or user secrets instead of committing it.
+- The application requires an explicit `DefaultConnection`. Use an environment variable or Development user secrets to supply it.
 
 ### Provision the first administrator
 

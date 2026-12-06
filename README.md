@@ -97,6 +97,16 @@ Session 07 recorded a clean Release build with zero warnings and errors and **48
 
 To reproduce the service totals, open the `*.cobertura.xml` generated under `obj/Coverage`. Use the application's `Services/` entries, count each executable source file and line pair once, and sum covered and total branch outcomes from the entries' condition coverage. Live SQL Server workflow acceptance remains pending.
 
+## Screenshots
+
+These screenshots come from the Session 06 Chrome run with an isolated test host and sample data.
+
+![Desktop homepage at 1440 pixels](docs/screenshots/home-desktop.png)
+
+[Mobile homepage at 390 pixels](docs/screenshots/home-mobile.png) · [Service history at 768 pixels](docs/screenshots/service-history-tablet.png)
+
+![Administrator dashboard at 1440 pixels](docs/screenshots/admin-dashboard.png)
+
 ## AI assistance
 
 Claude was used during development for guidance, explanations, debugging, code review and help with the homepage styling.

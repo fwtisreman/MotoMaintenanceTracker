@@ -2,6 +2,21 @@
 
 MotoMaintenanceTracker is an ASP.NET Core MVC application for motorcycle owners. It brings the garage, service history and upcoming maintenance into one place. The project began in SoftUni's ASP.NET Fundamentals course and was extended for ASP.NET Advanced.
 
+## Quick start
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and SQL Server Express LocalDB, which is installed with Visual Studio's ASP.NET workload.
+
+1. Clone the repository and open `MotoMaintenanceTracker.sln` in Visual Studio or Rider.
+2. Select the `https` launch profile and run the app.
+3. Sign in with one of the demo accounts:
+
+| Account | Email | Password | Roles |
+| --- | --- | --- | --- |
+| Administrator | `admin@mototracker.local` | `Demo123!` | Administrator, User |
+| Rider | `rider@mototracker.local` | `Demo123!` | User |
+
+The first run creates the `MotoMaintenanceTracker_Advanced_Dev` database and fills it with sample data. The rider account has the sample garage, and the administrator account opens `/Admin`. These are demo credentials for local development only.
+
 ## Features
 
 | Area | What you can do |
@@ -13,7 +28,12 @@ MotoMaintenanceTracker is an ASP.NET Core MVC application for motorcycle owners.
 | Accounts | Register, sign in and sign out through ASP.NET Core Identity. Each rider sees their own records. |
 | Administration | Open `/Admin` as an Administrator to see account, active motorcycle, service record and open task totals. Search, add and rename service categories, and delete categories that are unused. |
 
-The five lists show up to ten results per page and retain filters when changing pages. The shared Bootstrap layout uses a dark workshop theme, collapsible navigation, visible keyboard focus and labelled table rows on narrow screens. Missing pages or records return a custom HTTP 404. Outside Development, unexpected errors return a custom HTTP 500 with a request reference.
+Across the application:
+
+- The five lists show up to ten results per page and keep filters when changing pages.
+- The Bootstrap layout has a dark workshop theme, collapsible navigation, visible keyboard focus and labelled table rows on narrow screens.
+- Missing pages or records return a custom HTTP 404.
+- Outside Development, unexpected errors return a custom HTTP 500 with a request reference.
 
 ## Architecture and data
 
@@ -42,33 +62,41 @@ The code is organised in layers:
 
 ### Validation and security
 
-Razor forms use data annotations and unobtrusive client validation. Server-side checks enforce ownership and rules such as nondecreasing mileage, valid service dates, allowable costs and maintenance targets. SQL Server enforces foreign keys, column limits and cost precision. Category names are case-insensitively unique and have a nonblank check. Referenced categories are protected from deletion.
+Validation happens at three levels:
 
-Identity assigns new accounts the `User` role and requires `Administrator` for the Admin Area. Owner-scoped queries enforce record access using the signed-in account. MVC validates antiforgery tokens on state-changing form requests. `[Bind]` limits form inputs to editable fields, Razor encodes displayed text, and EF Core parameterizes user filters. Authentication cookies require HTTPS.
+- **Browser:** Razor forms use data annotations and unobtrusive client validation.
+- **Server:** services enforce ownership and rules such as nondecreasing mileage, valid service dates, allowable costs and maintenance targets.
+- **Database:** SQL Server enforces foreign keys, column limits and cost precision. Category names are case-insensitively unique and cannot be blank, and a category in use cannot be deleted.
+
+Security measures:
+
+- Identity gives new accounts the `User` role, and the Admin Area requires `Administrator`.
+- Owner-scoped queries limit each rider to their own records.
+- MVC validates antiforgery tokens on state-changing form requests.
+- `[Bind]` limits form input to editable fields.
+- Razor encodes displayed text, and EF Core parameterizes user filters.
+- Authentication cookies require HTTPS.
 
 ### Seeding
 
-The [migrations](Migrations) seed the `User` and `Administrator` roles and five service categories: Engine and fluids, Brakes, Tyres and wheels, Drivetrain, and Electrical.
+The [migrations](Migrations) seed:
 
-In Development, the app applies pending migrations to the configured SQL Server database on startup and runs [DemoDataSeeder](Data/Seeding/DemoDataSeeder.cs). It creates two demo accounts and a sample garage for the rider: three motorcycles, seven service records, five maintenance tasks and a welcome message. Some tasks are due within a week, so **Check for reminders** produces reminders straight away. The seeder only adds data that is missing, so restarting the app does not duplicate it. Both steps are controlled by `DemoData:SeedOnStartup` in [appsettings.Development.json](appsettings.Development.json). Setting it to `false` skips the automatic migrations as well as the demo data, so apply migrations yourself with `dotnet ef database update`.
+- the `User` and `Administrator` roles
+- five service categories: Engine and fluids, Brakes, Tyres and wheels, Drivetrain, and Electrical
 
-| Account | Email | Password | Roles |
-| --- | --- | --- | --- |
-| Administrator | `admin@mototracker.local` | `Demo123!` | Administrator, User |
-| Rider | `rider@mototracker.local` | `Demo123!` | User |
+In Development, the app also does this on startup:
 
-These are demo credentials for local development only.
+- applies pending migrations to the configured SQL Server database
+- runs [DemoDataSeeder](Data/Seeding/DemoDataSeeder.cs), which creates the two [demo accounts](#quick-start)
+- gives the rider three motorcycles, seven service records, five maintenance tasks and a welcome message
 
-## Run locally
+Some tasks are due within a week, so **Check for reminders** produces reminders straight away. The seeder only adds data that is missing, so restarting the app does not duplicate it.
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and SQL Server Express LocalDB, which is installed with Visual Studio's ASP.NET workload.
+Both startup steps are controlled by `DemoData:SeedOnStartup` in [appsettings.Development.json](appsettings.Development.json). Setting it to `false` skips the automatic migrations as well as the demo data, so apply migrations yourself with `dotnet ef database update`.
 
-### Visual Studio or Rider
+## Other ways to run
 
-1. Clone the repository and open `MotoMaintenanceTracker.sln`.
-2. Select the `https` launch profile and run the app.
-
-The database `MotoMaintenanceTracker_Advanced_Dev` is created on the first run and filled with the demo data. Sign in with one of the demo accounts above.
+For Visual Studio or Rider, see [Quick start](#quick-start).
 
 ### Command line
 

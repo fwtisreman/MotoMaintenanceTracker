@@ -20,12 +20,18 @@ namespace MotoMaintenanceTracker.Controllers
             if (HttpContext.Features.Get<IStatusCodeReExecuteFeature>() == null)
                 return NotFound();
 
-            if (code != StatusCodes.Status404NotFound)
+            var view = code switch
+            {
+                StatusCodes.Status400BadRequest => "BadRequest",
+                StatusCodes.Status404NotFound => "NotFound",
+                _ => null
+            };
+            if (view == null)
                 return StatusCode(code);
 
-            Response.StatusCode = StatusCodes.Status404NotFound;
+            Response.StatusCode = code;
             ViewData["IsErrorPage"] = true;
-            return View("NotFound");
+            return View(view);
         }
 
         [IgnoreAntiforgeryToken]

@@ -33,6 +33,7 @@ Across the application:
 - The five lists show up to ten results per page and keep filters when changing pages.
 - The Bootstrap layout has a dark workshop theme, collapsible navigation, visible keyboard focus and labelled table rows on narrow screens.
 - Missing pages or records return a custom HTTP 404.
+- Rejected requests return a custom HTTP 400.
 - Outside Development, unexpected errors return a custom HTTP 500 with a request reference.
 
 ## Architecture and data
@@ -143,13 +144,15 @@ dotnet test .\MotoMaintenanceTracker.sln -c Release
 dotnet test .\MotoMaintenanceTracker.sln -c Release --collect 'Code Coverage;Format=Cobertura' --results-directory obj/Coverage
 ```
 
-The suite has **52 xUnit tests**. It covers model validation, each service directly, the demo data seeder, and MVC integration tests that exercise controllers, authorization, antiforgery and error pages. Database tests run against isolated in-memory SQLite databases.
+The suite has **53 xUnit tests**. It covers model validation, each service directly, the demo data seeder, and MVC integration tests that exercise controllers, authorization, antiforgery and error pages. Database tests run against isolated in-memory SQLite databases.
 
 Line coverage of the `Services` folder is **93.3% (347 of 372 lines)**, above the required 65%.
 
 ### Checking the custom error pages
 
 Open any address that does not exist, such as `/no-such-page`, to see the custom 404 page.
+
+A rejected request, such as a form post without a valid antiforgery token, shows the custom 400 page.
 
 The custom 500 page is shown outside Development. In Development, ASP.NET Core shows its developer exception page instead, so errors can be diagnosed. The error page tests run the app in the Production environment and check that an unexpected exception returns the custom 500 page without exposing exception details:
 

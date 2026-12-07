@@ -54,6 +54,22 @@ namespace MotoMaintenanceTracker.Tests
             Assert.Contains("Open my garage", await missing.Content.ReadAsStringAsync());
         }
 
+        [Fact]
+        public async Task RejectedFormPostReturnsCustom400()
+        {
+            using var app = new TestApp();
+            using var client = app.NewClient();
+
+            // A form post without an antiforgery token is rejected as a bad request.
+            var response = await client.PostAsync("/Account/Login",
+                new FormUrlEncodedContent(new Dictionary<string, string>()));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains("Bad request", body);
+            Assert.Contains("Back to home", body);
+        }
+
         [Theory]
         [InlineData("GET")]
         [InlineData("POST")]

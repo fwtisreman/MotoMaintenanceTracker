@@ -1,7 +1,7 @@
 @using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
+@using MotoMaintenanceTracker.Data
 @using MotoMaintenanceTracker.Models
-@inject MotoMaintenanceTracker.Data.ApplicationDbContext Db
 
 @{
     var current = ViewData["IsErrorPage"] is true ? null : ViewContext.RouteData.Values["controller"]?.ToString();
@@ -78,7 +78,8 @@
                                     @{
                                         var activeMessages = ViewData["IsErrorPage"] is true
                                             ? 0
-                                            : await Db.MessagesFor(userId!).CountAsync(m => !m.IsDismissed);
+                                            : await Context.RequestServices.GetRequiredService<ApplicationDbContext>()
+                                                .MessagesFor(userId!).CountAsync(m => !m.IsDismissed);
                                     }
                                     @if (activeMessages > 0)
                                     {

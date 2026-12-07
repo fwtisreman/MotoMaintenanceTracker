@@ -2,6 +2,8 @@ using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using static MotoMaintenanceTracker.Tests.AccountAndOwnershipTests;
@@ -10,6 +12,32 @@ namespace MotoMaintenanceTracker.Tests
 {
     public class ErrorPageTests
     {
+        [Fact]
+        public async Task MissingConnectionReturnsCustom500WithoutConfigurationDetails()
+        {
+            using var app = new WebApplicationFactory<Program>();
+            using var production = app.WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Production");
+                builder.ConfigureAppConfiguration((_, configuration) =>
+                    configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["ConnectionStrings:DefaultConnection"] = ""
+                    }));
+            });
+            using var client = production.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+
+            var home = await client.GetAsync("/");
+            Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+
+            var response = await client.GetAsync("/Account/Login");
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore == true);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains("Something went wrong", body);
+            Assert.DoesNotContain("ConnectionStrings:DefaultConnection", body);
+        }
+
         [Fact]
         public async Task MissingRouteAndOwnedResourceReturnCustom404()
         {

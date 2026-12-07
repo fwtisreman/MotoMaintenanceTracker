@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using MotoMaintenanceTracker.Data;
+using MotoMaintenanceTracker.Data.Seeding;
 using MotoMaintenanceTracker.Models;
 using MotoMaintenanceTracker.Services;
 
@@ -43,6 +44,7 @@ namespace MotoMaintenanceTracker
             builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
             builder.Services.AddScoped<IServiceCategoryService, ServiceCategoryService>();
             builder.Services.AddScoped<AdministratorBootstrap>();
+            builder.Services.AddScoped<DemoDataSeeder>();
 
             // Add services to the container.
             builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
@@ -85,6 +87,11 @@ namespace MotoMaintenanceTracker
                 return result.Succeeded ? 0 : 1;
             }
 
+            if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("DemoData:SeedOnStartup"))
+            {
+                await PrepareDatabaseAsync(app.Services);
+            }
+
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
@@ -117,6 +124,19 @@ namespace MotoMaintenanceTracker
 
             await app.RunAsync();
             return 0;
+        }
+
+        // Applies pending migrations and adds the demo accounts and sample garage.
+        // Only runs against SQL Server, so test hosts using SQLite are left alone.
+        private static async Task PrepareDatabaseAsync(IServiceProvider services)
+        {
+            await using var scope = services.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            if (!context.Database.IsSqlServer())
+                return;
+
+            await context.Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
         }
     }
 }

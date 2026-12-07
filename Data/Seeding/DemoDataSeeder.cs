@@ -74,7 +74,7 @@ namespace MotoMaintenanceTracker.Data.Seeding
                 PlannedTask(duke, "Oil change", "Due every 7,500 km.", today.AddDays(6), 15000),
                 PlannedTask(africaTwin, "Brake fluid flush", "Two-year interval.", today.AddDays(1), null),
                 PlannedTask(tracer, "Chain clean and lube", null, null, 22500),
-                PlannedTask(null, "Renew insurance", "Covers all motorcycles.", today.AddDays(30), null),
+                PlannedTask(duke, "Renew insurance", "Renew the KTM policy.", today.AddDays(30), null),
                 new MaintenanceTask
                 {
                     OwnerId = riderId, Motorcycle = africaTwin, Title = "Replace air filter",
@@ -91,7 +91,7 @@ namespace MotoMaintenanceTracker.Data.Seeding
 
             await _context.SaveChangesAsync();
 
-            MaintenanceTask PlannedTask(Motorcycle? motorcycle, string title, string? description, DateTime? dueDate, int? dueMileage) =>
+            MaintenanceTask PlannedTask(Motorcycle motorcycle, string title, string? description, DateTime? dueDate, int? dueMileage) =>
                 new()
                 {
                     OwnerId = riderId, Motorcycle = motorcycle, Title = title, Description = description,

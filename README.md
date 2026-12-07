@@ -29,7 +29,16 @@ The code is organised in layers:
 
 - **Services.** `IMotorcycleService`, `IServiceRecordService`, `IMaintenanceTaskService` and `IMessageService` handle rider workflows. `IReminderService` saves each reminder stage and its message in one transaction. `IAdminDashboardService` and `IServiceCategoryService` handle administration. All are registered with the built-in dependency injection container as scoped services.
 - **Entities.** Every domain entity inherits the abstract `BaseEntity` (the `Id` key). `Motorcycle`, `MaintenanceTask` and `Message` inherit `OwnedEntity`, which adds the owning account. `ApplicationDbContext.OwnedBy<TEntity>()` filters any owned entity by account, so owner scoping is written once.
-- **Relationships.** An account owns motorcycles, maintenance tasks and messages. A service record belongs to a motorcycle and inherits its owner. It can also reference a shared service category. A task may reference a motorcycle, and a reminder message may reference a task.
+- **Relationships.** An account owns motorcycles, maintenance tasks and messages. A service record belongs to a motorcycle and inherits its owner. It can also reference a shared service category. Each task is planned for one of the rider's motorcycles, and a reminder message may reference a task.
+
+### Design decisions
+
+- **Archive motorcycles instead of deleting them.** A sold or retired motorcycle is marked `IsDeleted` and hidden from the garage, but its service history stays. Deleting it would erase records the owner may still need, for example when selling.
+- **Scope every query to the owner.** Rider data is always read through `OwnedBy<TEntity>()` and the related `…For(userId)` methods. A record that belongs to someone else behaves as if it does not exist and returns 404, so changing an id in the URL reveals nothing.
+- **Keep controllers thin.** Controllers only bind input, call a service interface and choose a view. Business rules sit in services, which makes them testable without HTTP and keeps controllers easy to read.
+- **Protect the mileage reading.** An update that would lower the recorded mileage is rejected. `Mileage` and `IsDeleted` are also concurrency tokens, so if another request changes either one while a save is in progress, that save reports a conflict instead of overwriting it.
+- **Generate reminders on request, once per stage.** Reminders are created when the rider selects **Check for reminders**, without a background job. Each task records which stages (7 days, 1 day, due date) were already sent, and the flag and its message are saved in one transaction, so a reminder is never lost or sent twice.
+- **Shared categories, managed by administrators.** Service categories are reference data shared by all riders. Only administrators can change them, and a category in use cannot be deleted.
 
 ### Validation and security
 
@@ -109,6 +118,16 @@ dotnet test .\MotoMaintenanceTracker.sln -c Release --collect 'Code Coverage;For
 The suite has **52 xUnit tests**. It covers model validation, each service directly, the demo data seeder, and MVC integration tests that exercise controllers, authorization, antiforgery and error pages. Database tests run against isolated in-memory SQLite databases.
 
 Line coverage of the `Services` folder is **93.3% (347 of 372 lines)**, above the required 65%.
+
+### Checking the custom error pages
+
+Open any address that does not exist, such as `/no-such-page`, to see the custom 404 page.
+
+The custom 500 page is shown outside Development. In Development, ASP.NET Core shows its developer exception page instead, so errors can be diagnosed. The error page tests run the app in the Production environment and check that an unexpected exception returns the custom 500 page without exposing exception details:
+
+```powershell
+dotnet test .\MotoMaintenanceTracker.sln -c Release --filter FullyQualifiedName~ErrorPageTests
+```
 
 ## Screenshots
 

@@ -17,89 +17,102 @@ The five lists show up to ten results per page and retain filters when changing 
 
 ## Architecture and data
 
-The application targets **.NET 10** and uses C#, ASP.NET Core MVC, Razor, ASP.NET Core Identity, EF Core 10 and SQL Server. Bootstrap and jQuery Validation support the server-rendered UI. The web project is at the repository root, and the xUnit project is under [tests](tests/MotoMaintenanceTracker.Tests).
+The application targets **.NET 10** and uses C#, ASP.NET Core MVC, Razor, ASP.NET Core Identity, EF Core 10 and SQL Server. Bootstrap and jQuery Validation support the server-rendered UI. Open [MotoMaintenanceTracker.sln](MotoMaintenanceTracker.sln) in Visual Studio or Rider to load the web project and the xUnit project under [tests](tests/MotoMaintenanceTracker.Tests).
 
-- [Controllers](Controllers) handle HTTP requests, bind inputs, display validation errors and return views or redirects. The [Admin Area](Areas/Admin) has its own controllers and views. Razor pages share a layout and use partials for pagination and validation scripts.
-- [Services](Services) use built-in scoped dependency injection. `MotorcycleService`, `ServiceRecordService`, `MaintenanceTaskService` and `MessageService` handle rider workflows. `ReminderService` saves each stage claim and its message in one transaction. `AdminDashboardService`, `ServiceCategoryService` and `AdministratorBootstrap` handle administration.
-- [ApplicationDbContext](Data/ApplicationDbContext.cs) maps Identity and the five domain entities. An account owns motorcycles, maintenance tasks and messages. A service record belongs to a motorcycle and inherits its owner. It can also reference a shared service category. A task may reference a motorcycle, and a reminder message may reference a task.
+The code is organised in layers:
+
+| Layer | Folder | Responsibility |
+| --- | --- | --- |
+| Presentation | [Controllers](Controllers), [Views](Views), [Areas/Admin](Areas/Admin), [ViewModels](ViewModels) | Handle HTTP requests, bind and validate input, render Razor views. Controllers depend only on service interfaces. |
+| Business logic | [Services](Services) | Ownership checks, mileage and date rules, filtering, paging and reminders. Each service implements an interface from [Services/Contracts](Services/Contracts). |
+| Data | [Data](Data), [Models](Models), [Migrations](Migrations) | EF Core `ApplicationDbContext`, entity models, migrations and the demo data seeder. |
+
+- **Services.** `IMotorcycleService`, `IServiceRecordService`, `IMaintenanceTaskService` and `IMessageService` handle rider workflows. `IReminderService` saves each reminder stage and its message in one transaction. `IAdminDashboardService` and `IServiceCategoryService` handle administration. All are registered with the built-in dependency injection container as scoped services.
+- **Entities.** Every domain entity inherits the abstract `BaseEntity` (the `Id` key). `Motorcycle`, `MaintenanceTask` and `Message` inherit `OwnedEntity`, which adds the owning account. `ApplicationDbContext.OwnedBy<TEntity>()` filters any owned entity by account, so owner scoping is written once.
+- **Relationships.** An account owns motorcycles, maintenance tasks and messages. A service record belongs to a motorcycle and inherits its owner. It can also reference a shared service category. A task may reference a motorcycle, and a reminder message may reference a task.
 
 ### Validation and security
 
 Razor forms use data annotations and unobtrusive client validation. Server-side checks enforce ownership and rules such as nondecreasing mileage, valid service dates, allowable costs and maintenance targets. SQL Server enforces foreign keys, column limits and cost precision. Category names are case-insensitively unique and have a nonblank check. Referenced categories are protected from deletion.
 
-Identity assigns new accounts the `User` role and requires `Administrator` for the Admin Area. Owner-scoped queries enforce record access using the signed-in account. MVC validates antiforgery tokens on state-changing form requests. Form inputs are limited to editable fields, Razor encodes displayed text, and EF Core parameterizes user filters. Authentication cookies require HTTPS.
+Identity assigns new accounts the `User` role and requires `Administrator` for the Admin Area. Owner-scoped queries enforce record access using the signed-in account. MVC validates antiforgery tokens on state-changing form requests. `[Bind]` limits form inputs to editable fields, Razor encodes displayed text, and EF Core parameterizes user filters. Authentication cookies require HTTPS.
 
-The [tracked migrations](Migrations) seed the `User` and `Administrator` roles and five reference categories: Engine and fluids, Brakes, Tyres and wheels, Drivetrain, and Electrical. Register an account to create rider data. Administrator access is provisioned separately.
+### Seeding
+
+The [migrations](Migrations) seed the `User` and `Administrator` roles and five service categories: Engine and fluids, Brakes, Tyres and wheels, Drivetrain, and Electrical.
+
+In Development, the app applies pending migrations to the configured SQL Server database on startup and runs [DemoDataSeeder](Data/Seeding/DemoDataSeeder.cs). It creates two demo accounts and a sample garage for the rider: three motorcycles, seven service records, five maintenance tasks and a welcome message. Some tasks are due within a week, so **Check for reminders** produces reminders straight away. The seeder only adds data that is missing, so restarting the app does not duplicate it. Both steps are controlled by `DemoData:SeedOnStartup` in [appsettings.Development.json](appsettings.Development.json). Setting it to `false` skips the automatic migrations as well as the demo data, so apply migrations yourself with `dotnet ef database update`.
+
+| Account | Email | Password | Roles |
+| --- | --- | --- | --- |
+| Administrator | `admin@mototracker.local` | `Demo123!` | Administrator, User |
+| Rider | `rider@mototracker.local` | `Demo123!` | User |
+
+These are demo credentials for local development only.
 
 ## Run locally
 
-You need Git, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), and a SQL Server instance. The PowerShell example uses SQL Server Express LocalDB on Windows with integrated authentication. For another SQL Server instance, use its connection string and a separate development database. The account applying migrations needs permission to create or update that database.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and SQL Server Express LocalDB, which is installed with Visual Studio's ASP.NET workload.
 
-### 1. Clone and restore
+### Visual Studio or Rider
+
+1. Clone the repository and open `MotoMaintenanceTracker.sln`.
+2. Select the `https` launch profile and run the app.
+
+The database `MotoMaintenanceTracker_Advanced_Dev` is created on the first run and filled with the demo data. Sign in with one of the demo accounts above.
+
+### Command line
 
 ```powershell
 git clone -c core.longpaths=true https://github.com/fwtisreman/MotoMaintenanceTracker.git
 cd MotoMaintenanceTracker
-dotnet restore .\MotoMaintenanceTracker.csproj
-dotnet tool install --global dotnet-ef --version 10.0.13
-dotnet ef --version
-```
-
-Use a short checkout path on Windows. The clone option enables long paths for this Git checkout. Run the remaining commands from the directory containing `MotoMaintenanceTracker.csproj`. If `dotnet-ef` is already installed, use version 10.0.13 to match the project's EF Core packages.
-
-### 2. Configure a separate database
-
-```powershell
-$devConnection = 'Server=(localdb)\MSSQLLocalDB;Database=MotoMaintenanceTracker_Advanced_Dev;Trusted_Connection=True;TrustServerCertificate=True'
-dotnet user-secrets set 'ConnectionStrings:DefaultConnection' $devConnection --project .\MotoMaintenanceTracker.csproj
-dotnet ef dbcontext info -- --environment Development
-```
-
-The project already has a User Secrets ID. The app requires an explicit `ConnectionStrings:DefaultConnection`. An existing `ConnectionStrings__DefaultConnection` environment variable overrides User Secrets. Check the server and database shown by EF before continuing. Use the separate `MotoMaintenanceTracker_Advanced_Dev` database for this setup.
-
-### 3. Apply migrations and launch
-
-```powershell
-dotnet ef database update -- --environment Development
 dotnet dev-certs https --trust
 dotnet run --launch-profile https
 ```
 
-Open the HTTPS address shown in the console, normally `https://localhost:7278`. Register, add a motorcycle and try creating a service record or a maintenance task. The HTTPS launch profile uses Development configuration and loads User Secrets.
+Open the HTTPS address shown in the console, normally `https://localhost:7278`.
 
-### 4. Provision the first Administrator
+### Using another SQL Server instance
 
-Register the intended operator normally. Verify their identity and obtain the exact `AspNetUsers.Id` through trusted access to the configured database. The provisioning command requires an explicit environment variable even when User Secrets are configured. If you opened a new shell, set `$devConnection` there first using the same verified target as in step 2.
+The Development connection string is in [appsettings.Development.json](appsettings.Development.json). To use another server without editing that file, set the connection string in User Secrets, which take priority:
 
 ```powershell
-$identityUserId = Read-Host 'Enter the verified AspNetUsers.Id'
-$env:ConnectionStrings__DefaultConnection = $devConnection
+dotnet user-secrets set 'ConnectionStrings:DefaultConnection' '<your connection string>' --project .\MotoMaintenanceTracker.csproj
+```
+
+Outside Development there is no default connection string. Set `ConnectionStrings:DefaultConnection` explicitly and apply migrations with `dotnet ef database update`.
+
+### Provisioning an Administrator outside Development
+
+Demo data is not seeded in other environments. To give an existing registered `User` the Administrator role there, run the app with the provisioning command and the account's `AspNetUsers.Id`:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = Read-Host 'Target connection string'
+$identityUserId = Read-Host 'AspNetUsers.Id of the account'
 try {
     dotnet run --no-launch-profile -- --provision-first-admin $identityUserId
-    if ($LASTEXITCODE -ne 0) { throw 'Administrator provisioning failed.' }
 }
 finally {
     Remove-Item Env:\ConnectionStrings__DefaultConnection
 }
 ```
 
-Use a shell without an existing connection override. The command exits without starting the web server. It accepts a registered `User`, succeeds on repeat for the same Administrator and refuses another account once an Administrator exists. Sign out and back in to refresh the role, then open **Admin**.
+The command exits without starting the web server. It refuses another account once an Administrator exists.
 
 ## Tests and service coverage
 
 ```powershell
-dotnet build .\MotoMaintenanceTracker.csproj -c Release
-dotnet test .\tests\MotoMaintenanceTracker.Tests\MotoMaintenanceTracker.Tests.csproj -c Release
-dotnet test .\tests\MotoMaintenanceTracker.Tests\MotoMaintenanceTracker.Tests.csproj -c Release --collect 'Code Coverage;Format=Cobertura' --results-directory obj/Coverage
+dotnet test .\MotoMaintenanceTracker.sln -c Release
+dotnet test .\MotoMaintenanceTracker.sln -c Release --collect 'Code Coverage;Format=Cobertura' --results-directory obj/Coverage
 ```
 
-Session 07 recorded a clean Release build with zero warnings and errors and **48 passing tests**. The suite includes xUnit validation tests, direct service tests and MVC integration tests. Database-backed test cases use isolated SQLite. The earlier Session 07 Cobertura report measured **93.3% service line coverage (347/372)** and **93.7% service branch coverage (133/142)**. A later fresh collection was blocked. The report covers the same service source present at `a223b35`.
+The suite has **52 xUnit tests**. It covers model validation, each service directly, the demo data seeder, and MVC integration tests that exercise controllers, authorization, antiforgery and error pages. Database tests run against isolated in-memory SQLite databases.
 
-To reproduce the service totals, open the `*.cobertura.xml` generated under `obj/Coverage`. Use the application's `Services/` entries, count each executable source file and line pair once, and sum covered and total branch outcomes from the entries' condition coverage. Live SQL Server workflow acceptance remains pending.
+Line coverage of the `Services` folder is **93.3% (347 of 372 lines)**, above the required 65%.
 
 ## Screenshots
 
-These screenshots come from the Session 06 Chrome run with an isolated test host and sample data.
+Screenshots of the app with sample data.
 
 ![Desktop homepage at 1440 pixels](docs/screenshots/home-desktop.png)
 

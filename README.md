@@ -170,8 +170,9 @@ Screenshots of the app with sample data.
 
 ![Administrator dashboard at 1440 pixels](docs/screenshots/admin-dashboard.png)
 
+## Development history
 
-I developed and tested the Advanced changes locally before pushing them to GitHub in batches. For the first batch, I grouped the completed changes into separate commits for sign-in and ownership, tests, service categories, reminders, and administrator setup.
+I developed and tested the changes locally and pushed them to GitHub in batches. Before each push, I split the completed work into separate commits by feature, such as sign-in and ownership, tests, service categories, reminders and administrator setup. Because of this, commits within a batch have timestamps only seconds or minutes apart. They show when each batch was committed, not how long each feature took to build. Each commit is still a single, working feature, and the batches are spread over eight days between October and December.
 
 ## AI assistance
 

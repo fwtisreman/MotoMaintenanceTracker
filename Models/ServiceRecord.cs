@@ -2,10 +2,8 @@
 
 namespace MotoMaintenanceTracker.Models
 {
-    public class ServiceRecord
+    public class ServiceRecord : BaseEntity
     {
-        public int Id { get; set; }
-
         public int MotorcycleId { get; set; }
 
         public Motorcycle? Motorcycle { get; set; }

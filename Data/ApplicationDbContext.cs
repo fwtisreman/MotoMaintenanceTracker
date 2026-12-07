@@ -20,9 +20,15 @@ namespace MotoMaintenanceTracker.Data
 
 
         public DbSet<Message> Messages { get; set; }
+        // Works for any entity that inherits OwnedEntity.
+        public IQueryable<TEntity> OwnedBy<TEntity>(string userId) where TEntity : OwnedEntity
+        {
+            return Set<TEntity>().Where(e => e.OwnerId == userId);
+        }
+
         public IQueryable<Motorcycle> MotorcyclesFor(string userId)
         {
-            return Motorcycles.Where(m => m.OwnerId == userId);
+            return OwnedBy<Motorcycle>(userId);
         }
 
         public IQueryable<ServiceRecord> ServiceRecordsFor(string userId)
@@ -38,7 +44,7 @@ namespace MotoMaintenanceTracker.Data
 
         public IQueryable<Message> MessagesFor(string userId)
         {
-            return Messages.Where(m => m.OwnerId == userId);
+            return OwnedBy<Message>(userId);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

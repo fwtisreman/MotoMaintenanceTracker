@@ -2,12 +2,8 @@
 
 namespace MotoMaintenanceTracker.Models
 {
-    public class MaintenanceTask
+    public class MaintenanceTask : OwnedEntity
     {
-        public int Id { get; set; }
-
-        public string? OwnerId { get; set; }
-
         public int? MotorcycleId { get; set; }
 
         public Motorcycle? Motorcycle { get; set; }

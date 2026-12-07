@@ -3,12 +3,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MotoMaintenanceTracker.Models
 {
-    public class Message
+    public class Message : OwnedEntity
     {
-        public int Id { get; set; }
-
-        public string? OwnerId { get; set; }
-
         public int? MaintenanceTaskId { get; set; }
 
         [Required]

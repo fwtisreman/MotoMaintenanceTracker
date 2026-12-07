@@ -170,6 +170,9 @@ Screenshots of the app with sample data.
 
 ![Administrator dashboard at 1440 pixels](docs/screenshots/admin-dashboard.png)
 
+
+I developed and tested the Advanced changes locally before pushing them to GitHub in batches. For the first batch, I grouped the completed changes into separate commits for sign-in and ownership, tests, service categories, reminders, and administrator setup.
+
 ## AI assistance
 
 Claude was used during development for guidance, explanations, debugging, code review and help with the homepage styling.

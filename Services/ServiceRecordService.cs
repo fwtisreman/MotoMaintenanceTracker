@@ -5,7 +5,7 @@ using MotoMaintenanceTracker.ViewModels;
 
 namespace MotoMaintenanceTracker.Services
 {
-    public class ServiceRecordService
+    public class ServiceRecordService : IServiceRecordService
     {
         private readonly ApplicationDbContext _context;
 

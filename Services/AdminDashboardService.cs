@@ -4,7 +4,7 @@ using MotoMaintenanceTracker.Data;
 
 namespace MotoMaintenanceTracker.Services
 {
-    public class AdminDashboardService
+    public class AdminDashboardService : IAdminDashboardService
     {
         private readonly ApplicationDbContext _context;
 

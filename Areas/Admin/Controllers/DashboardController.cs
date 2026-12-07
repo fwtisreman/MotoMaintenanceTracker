@@ -9,9 +9,9 @@ namespace MotoMaintenanceTracker.Areas.Admin.Controllers
     [Authorize(Roles = ApplicationRoles.Administrator)]
     public class DashboardController : Controller
     {
-        private readonly AdminDashboardService _dashboard;
+        private readonly IAdminDashboardService _dashboard;
 
-        public DashboardController(AdminDashboardService dashboard)
+        public DashboardController(IAdminDashboardService dashboard)
         {
             _dashboard = dashboard;
         }

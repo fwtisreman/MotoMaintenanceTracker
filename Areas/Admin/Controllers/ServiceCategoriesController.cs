@@ -10,9 +10,9 @@ namespace MotoMaintenanceTracker.Areas.Admin.Controllers
     [Authorize(Roles = ApplicationRoles.Administrator)]
     public class ServiceCategoriesController : Controller
     {
-        private readonly ServiceCategoryService _categories;
+        private readonly IServiceCategoryService _categories;
 
-        public ServiceCategoriesController(ServiceCategoryService categories)
+        public ServiceCategoriesController(IServiceCategoryService categories)
         {
             _categories = categories;
         }

@@ -35,13 +35,13 @@ namespace MotoMaintenanceTracker
 
                 options.UseSqlServer(connectionString);
             });
-            builder.Services.AddScoped<MotorcycleService>();
-            builder.Services.AddScoped<ServiceRecordService>();
-            builder.Services.AddScoped<MaintenanceTaskService>();
-            builder.Services.AddScoped<MessageService>();
-            builder.Services.AddScoped<ReminderService>();
-            builder.Services.AddScoped<AdminDashboardService>();
-            builder.Services.AddScoped<ServiceCategoryService>();
+            builder.Services.AddScoped<IMotorcycleService, MotorcycleService>();
+            builder.Services.AddScoped<IServiceRecordService, ServiceRecordService>();
+            builder.Services.AddScoped<IMaintenanceTaskService, MaintenanceTaskService>();
+            builder.Services.AddScoped<IMessageService, MessageService>();
+            builder.Services.AddScoped<IReminderService, ReminderService>();
+            builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+            builder.Services.AddScoped<IServiceCategoryService, ServiceCategoryService>();
             builder.Services.AddScoped<AdministratorBootstrap>();
 
             // Add services to the container.

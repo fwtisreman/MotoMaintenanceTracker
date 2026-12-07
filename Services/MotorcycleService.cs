@@ -17,7 +17,7 @@ namespace MotoMaintenanceTracker.Services
 
     public record MotorcycleOption(int Id, string Name, int Mileage);
 
-    public class MotorcycleService
+    public class MotorcycleService : IMotorcycleService
     {
         private readonly ApplicationDbContext _context;
 

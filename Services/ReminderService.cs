@@ -4,7 +4,7 @@ using MotoMaintenanceTracker.Models;
 
 namespace MotoMaintenanceTracker.Services
 {
-    public class ReminderService
+    public class ReminderService : IReminderService
     {
         private readonly ApplicationDbContext _context;
 

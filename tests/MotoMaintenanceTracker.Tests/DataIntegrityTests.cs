@@ -239,7 +239,7 @@ namespace MotoMaintenanceTracker.Tests
                 "CREATE TRIGGER RejectMessage BEFORE INSERT ON Messages BEGIN SELECT RAISE(ABORT, 'Test failure'); END;");
 
             using var reminderScope = app.Services.CreateScope();
-            var reminders = reminderScope.ServiceProvider.GetRequiredService<ReminderService>();
+            var reminders = reminderScope.ServiceProvider.GetRequiredService<IReminderService>();
             await Assert.ThrowsAsync<DbUpdateException>(
                 () => reminders.GenerateAsync(rider.Id, DateTime.Today, CancellationToken.None));
 

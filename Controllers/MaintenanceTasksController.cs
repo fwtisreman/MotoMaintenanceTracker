@@ -11,12 +11,12 @@ namespace MotoMaintenanceTracker.Controllers
     [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class MaintenanceTasksController : Controller
     {
-        private readonly MaintenanceTaskService _tasks;
-        private readonly MotorcycleService _motorcycles;
+        private readonly IMaintenanceTaskService _tasks;
+        private readonly IMotorcycleService _motorcycles;
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        public MaintenanceTasksController(MaintenanceTaskService tasks, MotorcycleService motorcycles)
+        public MaintenanceTasksController(IMaintenanceTaskService tasks, IMotorcycleService motorcycles)
         {
             _tasks = tasks;
             _motorcycles = motorcycles;

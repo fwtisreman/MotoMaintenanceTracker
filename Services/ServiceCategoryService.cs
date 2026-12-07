@@ -15,7 +15,7 @@ namespace MotoMaintenanceTracker.Services
         InUse
     }
 
-    public class ServiceCategoryService
+    public class ServiceCategoryService : IServiceCategoryService
     {
         private readonly ApplicationDbContext _context;
 

@@ -9,12 +9,12 @@ namespace MotoMaintenanceTracker.Controllers
     [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class MessagesController : Controller
     {
-        private readonly MessageService _messages;
-        private readonly ReminderService _reminders;
+        private readonly IMessageService _messages;
+        private readonly IReminderService _reminders;
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        public MessagesController(MessageService messages, ReminderService reminders)
+        public MessagesController(IMessageService messages, IReminderService reminders)
         {
             _messages = messages;
             _reminders = reminders;

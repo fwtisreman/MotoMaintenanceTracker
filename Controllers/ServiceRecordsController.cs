@@ -11,14 +11,14 @@ namespace MotoMaintenanceTracker.Controllers
     [Authorize(Policy = ApplicationRoles.MemberPolicy)]
     public class ServiceRecordsController : Controller
     {
-        private readonly ServiceRecordService _records;
-        private readonly MotorcycleService _motorcycles;
-        private readonly ServiceCategoryService _categories;
+        private readonly IServiceRecordService _records;
+        private readonly IMotorcycleService _motorcycles;
+        private readonly IServiceCategoryService _categories;
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        public ServiceRecordsController(ServiceRecordService records, MotorcycleService motorcycles,
-            ServiceCategoryService categories)
+        public ServiceRecordsController(IServiceRecordService records, IMotorcycleService motorcycles,
+            IServiceCategoryService categories)
         {
             _records = records;
             _motorcycles = motorcycles;
